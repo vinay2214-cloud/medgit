@@ -216,6 +216,63 @@ Voice: plain, active, sentence case, no jokes, no apologies, no clinical advice.
 
 Normaliser issues text (messy scenario): "Could not recognise '{name}'. It is kept as written and compared by name." / "Could not read the strength '{text}'." / "Could not read the frequency '{text}'." / "Could not read the status '{text}'."
 
+### 8.1 Dosage form and route (route-form-compare)
+
+| Key | String |
+|---|---|
+| kind.FORM | Form |
+| kind.ROUTE | Route |
+| cell.notStated | Not stated |
+| issue.UNPARSED_FORM | The form could not be read. It is shown as not stated. |
+| issue.UNPARSED_ROUTE | The route could not be read. It is shown as not stated. |
+| issue.FORM_NOT_IN_FORMULARY | This list gives a different form from the formulary entry. The list's form is kept. |
+| issue.ROUTE_NOT_IN_FORMULARY | This list gives a different route from the formulary entry. The list's route is kept. |
+| notice.limits | Compares strength, frequency, status, dosage form and route as each list writes them. Form and route are not read from medicine names. |
+| form.<word>, route.<word> | Plain labels, for example "Tablet", "Oral solution", "Eye drops", "By mouth (oral)", "Under the tongue (sublingual)". |
+
+### 8.2 FHIR import (fhir-import)
+
+| Key | String |
+|---|---|
+| fhirImport.open | Import FHIR bundles |
+| fhirImport.title | Import FHIR bundles |
+| fhirImport.synthetic | Use synthetic data only. Do not load real patient records. |
+| fhirImport.confirm | These files contain synthetic data only |
+| fhirImport.fileCount | Choose between 2 and 4 files, one per source list. |
+| fhirImport.tooLarge | File {n} is larger than 2 MB. Choose a smaller file. |
+| fhirImport.reconcile | Reconcile these lists |
+| fhirImport.patientLabel | Imported patient |
+| problem.NOT_JSON | File {n} is not a JSON file. |
+| problem.NOT_BUNDLE | File {n} is not a FHIR bundle. Its resource type is {value}. |
+| problem.NO_MEDICATION_STATEMENTS | File {n} has no medication statements. |
+| problem.NO_MEDICINE_NAME | File {n}, statement {s}: the medicine has no name MedGit can read. Add a name and import again. |
+| problem.DIFFERENT_PATIENTS | Files {list} are for different patients. Choose files for one patient. |
+| notice.SKIPPED_RESOURCE | Entry {e} is a {value}, not a medication statement. It was skipped. |
+| notice.DOSE_AMOUNT_NOT_READ | Statement {s}: a dose amount is given. MedGit does not read it as a strength. |
+| notice.TIMING_NOT_READ | Statement {s}: the timing could not be read. Frequency is shown as unreadable. |
+| notice.SEVERAL_DOSAGES | Statement {s}: there is more than one dosage. Frequency is shown as unreadable. |
+| notice.AS_NEEDED_AND_SCHEDULE | Statement {s}: both "as needed" and a schedule are given. Frequency is shown as unreadable. |
+| notice.DOSAGE_TEXT_NOT_READ | Statement {s}: dosage text is not read. |
+| notice.STATUS_NOT_COMPARED | Statement {s}: status "{value}" is not one MedGit compares. It is shown as active and flagged. |
+| notice.STATUS_MISSING | Statement {s}: no status is given. It is shown as active. |
+| notice.TIMESTAMP_MISSING | File {n} has no date. The list date is shown as not stated. |
+| notice.NO_SYNTHETIC_TAG | File {n} is not tagged as synthetic data. |
+| notice.PATIENT_NOT_CONFIRMED | MedGit could not confirm that files {list} are for the same patient. |
+
+### 8.3 Offline and updates (offline-pwa)
+
+| Key | String |
+|---|---|
+| update.ready | A new version of MedGit is ready. |
+| update.readyUnsaved | A new version of MedGit is ready. You have work that is not saved. Save a case file first, or it will be lost when you reload. |
+| update.reload | Reload to update |
+| update.later | Later |
+| update.save | Save case file |
+| update.confirmLose | Reload and lose unsaved work |
+| update.keep | Keep working |
+| footer.version | Version {buildId} |
+| manifest.description | Git merge for medicine lists. Synthetic data. Not for clinical use. |
+
 ## 9. Accessibility
 - Keyboard: every action reachable. Tab order: header, summary, chart, strip, merged list, commit. In the chart, a single tab stop with arrow-key row navigation (roving tabindex). Escape closes drawers and sheets.
 - Names: each chart row has an accessible name: "{medicine}. {kind or Agreed}. {state}." For example "Metformin. Frequency conflict. To decide."

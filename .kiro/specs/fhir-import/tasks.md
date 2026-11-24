@@ -3,7 +3,7 @@
 Prerequisite: route-form-compare checkpoint passed. Follow `.kiro/steering/clinical-safety.md`. Do not edit `requirements.md`, `docs/MERGE_SEMANTICS.md` or `data/scenarios/*`; if something is wrong, stop and ask. All fixtures are synthetic and carry the notice and the synthetic tag.
 Each task ends with `npm run typecheck && npm run lint && npm run test`. Property tasks also run `npm run test:props:fast`, and `npm run test:props` (100 runs) before ticking.
 
-- [ ] 0. Human gate (stop and ask; do not do this yourself)
+- [x] 0. Human gate (stop and ask; do not do this yourself)
   - Ask the human to add the copy-deck rows in design.md to `docs/UX_SPEC.md`.
   - _Requirements: 5.4_
 

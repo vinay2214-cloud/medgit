@@ -3,7 +3,7 @@
 Prerequisite: all six earlier specs complete. Follow `.kiro/steering/clinical-safety.md`. Do not edit `requirements.md`, `docs/MERGE_SEMANTICS.md` or `data/scenarios/{hero,clean,messy}.json`; if you think they are wrong, stop and ask. Hero, clean and messy golden tests must pass after every task.
 Each task ends with `npm run typecheck && npm run lint && npm run test`. Property tasks also run `npm run test:props:fast`, and `npm run test:props` (100 runs) before ticking.
 
-- [ ] 0. Human gates (stop and ask; do not do these yourself)
+- [x] 0. Human gates (stop and ask; do not do these yourself)
   - Ask the human to add the copy-deck rows in design.md to `docs/UX_SPEC.md`.
   - Ask the human to amend `submission-polish` requirement 1.1, which conflicts with 6.5 here.
   - _Requirements: 6.5, 6.6_

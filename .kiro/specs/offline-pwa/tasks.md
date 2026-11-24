@@ -3,7 +3,7 @@
 Prerequisite: review-ui complete. If fhir-import is built, its import action also sets `dirtySinceSave`. Do not edit `requirements.md`, `docs/UX_SPEC.md` or `docs/DESIGN_SYSTEM.md`; if something is wrong, stop and ask. No new runtime dependency; record any dev dependency in `docs/KIRO_LOG.md` with one line of reason.
 Each task ends with `npm run typecheck && npm run lint && npm run test`. Property tasks also run `npm run test:props:fast`, and `npm run test:props` (100 runs) before ticking.
 
-- [ ] 0. Human gate (stop and ask; do not do this yourself)
+- [x] 0. Human gate (stop and ask; do not do this yourself)
   - Ask the human to add the copy-deck rows in design.md to `docs/UX_SPEC.md`.
   - _Requirements: 6.2_
 

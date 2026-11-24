@@ -11,7 +11,7 @@ Read first: `.kiro/steering/clinical-safety.md`, `docs/UX_SPEC.md`, `src/ui/copy
 **User Story:** As a clinician reviewing a reconciliation, I want to see what MedGit does and does not compare, so that I do not assume it checks more than it does.
 
 #### Acceptance Criteria
-1. THE review view SHALL show a limits note stating that MedGit compares strength, frequency and status only, and does not compare route or dosage form.
+1. THE review view SHALL show a limits note that lists the attributes MedGit compares and states that it checks nothing else.
 2. THE limits note text SHALL come from `src/ui/copy.ts`, not from a literal in a component.
 3. THE limits note SHALL NOT contain dosing advice, interaction claims or efficacy claims.
 4. THE limits note SHALL remain visible beside the existing synthetic-data notice and SHALL NOT replace it.
