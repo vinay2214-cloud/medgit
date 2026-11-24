@@ -1,0 +1,23 @@
+# Tasks: submission-polish
+
+Prerequisite: project-bootstrap and review-ui complete. Do not edit `requirements.md` or `data/*`. Run these tasks in Kiro IDE so that hooks and agents run for real; do not log anything that did not happen.
+
+- [ ] 1. Limits note
+  - Add the copy string and render it beside the synthetic notice on the Reconcile view. Add a unit test for the text and the banned-word check.
+  - _Requirements: 1.1, 1.2, 1.3, 1.4_
+
+- [ ] 2. Keyboard and screen-reader pass
+  - Add accessible names, live-region messages and the blocked sign-off description. Verify focus order and focus rings.
+  - Add `tests/e2e/keyboard-flow.spec.ts` (keyboard-only, Start to sign-off).
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+
+- [ ] 3. Safety review
+  - Run the `safety-reviewer` custom agent on the diff. Fix any FAIL. Re-run until every invariant is PASS or the remaining risk is written down.
+  - _Requirements: 3.3_
+
+- [ ] 4. Kiro log
+  - Write the submission-polish section of `docs/KIRO_LOG.md`: tasks run in Kiro IDE, hooks that fired and on which task, the agent result, and anything done outside Kiro.
+  - _Requirements: 3.1, 3.2, 3.3, 3.4_
+
+- [ ] 5. Checkpoint
+  - `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:props`, `npm run test:e2e`, `node scripts/check-traceability.mjs --strict`, `node scripts/check-compliance.mjs`. Commit with a plain message.

@@ -1,0 +1,89 @@
+# Tasks: route-form-compare
+
+Prerequisite: all six earlier specs complete. Follow `.kiro/steering/clinical-safety.md`. Do not edit `requirements.md`, `docs/MERGE_SEMANTICS.md` or `data/scenarios/{hero,clean,messy}.json`; if you think they are wrong, stop and ask. Hero, clean and messy golden tests must pass after every task.
+Each task ends with `npm run typecheck && npm run lint && npm run test`. Property tasks also run `npm run test:props:fast`, and `npm run test:props` (100 runs) before ticking.
+
+- [ ] 0. Human gates (stop and ask; do not do these yourself)
+  - Ask the human to add the copy-deck rows in design.md to `docs/UX_SPEC.md`.
+  - Ask the human to amend `submission-polish` requirement 1.1, which conflicts with 6.5 here.
+  - _Requirements: 6.5, 6.6_
+
+- [ ] 1. Oracle and hand-written fixture
+  - Record `python3 docs/reference/reference.py --check` output before the change.
+  - Extend `reference.py` exactly as in `docs/reference/ORACLE_PLAN.md`, writing from `docs/MERGE_SEMANTICS.md` only.
+  - Write `data/scenarios/route-form.json` by hand from section 8a (do not copy output from the oracle or the app). Extend `scripts/validate-data.mjs` for FORM, ROUTE and `formRoute`; `npm run validate:data` passes.
+  - `--check` prints `ok` for all four scenarios; hero, clean and messy output is unchanged. Run the two oracle mutations in the plan and record that both fail.
+  - _Requirements: 3.8, 3.9_
+
+- [ ] 2. Legacy case-file fixture
+  - Before any code change: run the hero demo script, commit, export the case file, and save it as `tests/fixtures/casefile-legacy-hero.json`. Never regenerate it.
+  - _Requirements: 5.4_
+
+- [ ] 3. Types
+  - Add the types from `docs/MERGE_SEMANTICS.md` section 2 to `src/core/types.ts`; widen `NormIssue['field']` and the error unions. No behaviour change yet; all tests pass.
+  - _Requirements: 2.3_
+
+- [ ] 4. Form and route readers
+  - `src/core/normalise/form.ts` and `route.ts` with `FORM_TEXTS`, `ROUTE_TEXTS`, readers and formatters; load-time duplicate check.
+  - Table tests for every accepted text, blank, absent, unreadable, very long and non-Latin input.
+  - _Requirements: 1.2, 1.3, 1.4, 1.8, 1.9, 2.2_
+
+- [ ] 5. Normaliser integration
+  - Wire the readers into `normaliseItem` (route not given to `mapDrug`), add the formulary flags, the `loadFormulary` vocabulary check, `formatFormRoute`, and `renderRaw` form and route.
+  - Golden: `tests/golden/route-form.test.ts` for `normalised`, `formRoute` and `issues`; confirm `tests/golden/normalise.test.ts` is unchanged and passes.
+  - _Requirements: 1.1, 1.5, 1.6, 1.7, 2.1, 2.2, 3.9_
+
+- [ ] 6. Merge
+  - Extend `mergeSources` with FORM and ROUTE, the kind order and five-field `changeVsBase`.
+  - Golden: fixture `clean`, `conflicts`, `removedVsBase`; `tests/golden/merge.test.ts` unchanged and passing.
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
+
+- [ ] 7. Decisions and draft
+  - Extend `validateResolution`, `isValidCustomValue` and `applyResolutions` per design.md.
+  - Golden: `tests/golden/route-form-decisions.test.ts` with the fixed decision table.
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
+
+- [ ] 8. History, markers
+  - Extend `diffCommits`, the blame value comparison and `renderMarkers`.
+  - Golden: `tests/golden/route-form-history.test.ts`; exact-text marker tests for `amoxicillin-cap::FORM` and `salbutamol-inhaler::ROUTE`.
+  - _Requirements: 5.1, 5.2, 5.7_
+
+- [ ] 9. Case file and FHIR
+  - Extend the case-file guards and exporter, `toFhirBundle` and `fromFhirBundle`.
+  - Golden: legacy fixture imports and `verifyChain` passes; new FHIR case on the decided fixture; existing FHIR and case-file goldens unchanged.
+  - _Requirements: 2.4, 5.3, 5.4, 5.5, 5.6_
+
+- [ ] 10. Properties
+  - Extend the generators as in design.md. Write P-RF1 to P-RF10 in `tests/properties/route-form.props.test.ts`, each with its `// Validates: route-form-compare x.y` comment.
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.3, 4.4, 5.1, 5.2, 5.3, 5.6_
+
+- [ ] 11. Property audits (one per property; break the code in a scratch edit, watch the property fail and shrink, restore byte for byte, log it)
+  - [ ] 11.1 Audit P-RF1: skip `norm()` in the lookup.
+    - _Requirements: 1.2, 1.8_
+  - [ ] 11.2 Audit P-RF2: fill an absent form from the formulary.
+    - _Requirements: 1.1, 1.3, 1.4, 1.9_
+  - [ ] 11.3 Audit P-RF3: compare the form read with the formulary route.
+    - _Requirements: 1.5, 1.6_
+  - [ ] 11.4 Audit P-RF4: pass `raw.route` into `mapDrug`.
+    - _Requirements: 1.7_
+  - [ ] 11.5 Audit P-RF5: treat an absent form as equal to any form.
+    - _Requirements: 3.1, 3.2, 3.3, 3.5_
+  - [ ] 11.6 Audit P-RF6: compare forms against the first input source only.
+    - _Requirements: 3.4, 3.6, 3.7_
+  - [ ] 11.7 Audit P-RF7: fill an open FORM conflict from the first claimant.
+    - _Requirements: 4.3, 4.4_
+  - [ ] 11.8 Audit P-RF8: store not stated as `form: null`.
+    - _Requirements: 2.3, 2.4_
+  - [ ] 11.9 Audit P-RF9: drop `route` in `exportCaseFile`.
+    - _Requirements: 5.3, 5.6_
+  - [ ] 11.10 Audit P-RF10: skip the route comparison in `diffCommits`.
+    - _Requirements: 5.1, 5.2_
+
+- [ ] 12. Interface
+  - Only after task 0 is done. Cells, pills, accessible names, decision-strip select, Problems panel, limits note, all strings from `src/ui/copy.ts`.
+  - Tests: `tests/ui/route-form.test.tsx`, `tests/ui/copy.test.ts`, `e2e/route-form.spec.ts` (imports a case file that a test helper builds from the fixture's raw sources, so the Start view keeps its three scenarios). Screenshots at 1440x900, 1024x768, 390x844 in light and dark; review them; `e2e/hero.spec.ts` unchanged and passing.
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
+
+- [ ] 13. Checkpoint
+  - `npm run typecheck`, `lint`, `test`, `test:props`, `e2e`, `validate:data`, `python3 docs/reference/reference.py --check`, `node scripts/check-traceability.mjs --strict`.
+  - Remove the "Pending change" note at the top of `docs/MERGE_SEMANTICS.md` only after the human agrees. Log in `docs/KIRO_LOG.md` which tool ran each task.
