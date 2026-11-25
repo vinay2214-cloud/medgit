@@ -1,0 +1,709 @@
+{
+  "schema": "medgit.case/1",
+  "syntheticNotice": "SYNTHETIC DATA. Invented for a software demonstration. Not a real patient. Not for clinical use.",
+  "exportedAt": "2026-11-20T10:00:00Z",
+  "scenarioId": "hero",
+  "patient": {
+    "label": "Sample Patient A",
+    "age": 72,
+    "sex": "F"
+  },
+  "sources": [
+    {
+      "id": "hospital",
+      "label": "Hospital discharge list",
+      "kind": "prescriber",
+      "asOf": "2026-11-14",
+      "items": [
+        {
+          "name": "Metformin tablet",
+          "strength": "500 mg",
+          "frequency": "1-0-1"
+        },
+        {
+          "name": "Atorvastatin",
+          "strength": "20 mg",
+          "frequency": "HS"
+        },
+        {
+          "name": "Amlodipine",
+          "strength": "5 mg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Aspirin",
+          "strength": "75 mg",
+          "frequency": "OD",
+          "status": "active"
+        },
+        {
+          "name": "Cotrimoxazole DS",
+          "strength": "800/160 mg",
+          "frequency": "BD",
+          "note": "5-day course"
+        },
+        {
+          "name": "Paracetamol",
+          "strength": "500 mg",
+          "frequency": "PRN"
+        },
+        {
+          "name": "Levothyroxine",
+          "strength": "50 mcg",
+          "frequency": "mane"
+        },
+        {
+          "name": "Pantoprazole",
+          "strength": "40 mg",
+          "frequency": "OD"
+        }
+      ]
+    },
+    {
+      "id": "gp",
+      "label": "GP record",
+      "kind": "prescriber",
+      "asOf": "2026-10-30",
+      "items": [
+        {
+          "name": "Metformin",
+          "strength": "500 mg",
+          "frequency": "BD"
+        },
+        {
+          "name": "Atorvastatin",
+          "strength": "20 mg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Amlodipine",
+          "strength": "5 mg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Aspirin",
+          "strength": "75 mg",
+          "frequency": "OD",
+          "status": "stopped"
+        },
+        {
+          "name": "Paracetamol",
+          "strength": "500 mg",
+          "frequency": "PRN"
+        },
+        {
+          "name": "Levothyroxine",
+          "strength": "50 mcg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Pantoprazole",
+          "strength": "40 mg",
+          "frequency": "OD"
+        }
+      ]
+    },
+    {
+      "id": "pharmacy",
+      "label": "Pharmacy dispensing history",
+      "kind": "dispenser",
+      "asOf": "2026-11-12",
+      "items": [
+        {
+          "name": "Metformin 500 mg tab",
+          "frequency": "BD"
+        },
+        {
+          "name": "Atorvastatin",
+          "strength": "20 mg",
+          "frequency": "1-0-0"
+        },
+        {
+          "name": "Amlodipine",
+          "strength": "10 mg",
+          "frequency": "1-0-0"
+        },
+        {
+          "name": "Aspirin",
+          "strength": "75 mg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Paracetamol",
+          "strength": "500 mg",
+          "frequency": "SOS"
+        },
+        {
+          "name": "Levothyroxine",
+          "strength": "0.05 mg",
+          "frequency": "1-0-0"
+        },
+        {
+          "name": "Pantoprazole",
+          "strength": "40 mg",
+          "frequency": "1-0-0"
+        }
+      ]
+    },
+    {
+      "id": "patient",
+      "label": "Patient-reported at home",
+      "kind": "patient",
+      "asOf": "2026-11-15",
+      "items": [
+        {
+          "name": "Glycomet",
+          "strength": "500 mg",
+          "frequency": "once a day"
+        },
+        {
+          "name": "Atorvastatin",
+          "strength": "20 mg",
+          "frequency": "at night"
+        },
+        {
+          "name": "Amlodipine",
+          "strength": "5 mg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Ecosprin 75",
+          "strength": "75 mg",
+          "frequency": "OD"
+        },
+        {
+          "name": "Dolo 650",
+          "strength": "650 mg",
+          "frequency": "when required"
+        },
+        {
+          "name": "Asthalin inhaler",
+          "strength": "100 mcg",
+          "frequency": "SOS"
+        },
+        {
+          "name": "Thyronorm",
+          "strength": "50 mcg",
+          "frequency": "every morning"
+        },
+        {
+          "name": "Pantoprazole",
+          "strength": "40 mg",
+          "frequency": "OD"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "id": "1602990f7cb139dd270d9cd38fda24ef9efe73ee217cdd60ffa52149036bae70",
+      "parentId": null,
+      "message": "Reconcile medicines after admission",
+      "author": {
+        "role": "pharmacist",
+        "name": "Demo Pharmacist"
+      },
+      "at": "2026-06-02T10:00:00Z",
+      "entries": [
+        {
+          "drugKey": "amlodipine-tab",
+          "displayName": "Amlodipine tablet",
+          "strength": {
+            "values": [
+              5
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "atorvastatin-tab",
+          "displayName": "Atorvastatin tablet",
+          "strength": {
+            "values": [
+              20
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "metformin-tab",
+          "displayName": "Metformin tablet",
+          "strength": {
+            "values": [
+              500
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 2
+          },
+          "status": "active",
+          "flags": []
+        }
+      ],
+      "resolutions": [],
+      "agreements": [
+        {
+          "drugKey": "amlodipine-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "atorvastatin-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "metformin-tab",
+          "agreedBy": []
+        }
+      ],
+      "sourcesSeen": []
+    },
+    {
+      "id": "362a0ac8c5b419403478830812f6d8c7ad58689b0c521f7a02df721026a2fb73",
+      "parentId": "1602990f7cb139dd270d9cd38fda24ef9efe73ee217cdd60ffa52149036bae70",
+      "message": "Add aspirin, paracetamol and levothyroxine after clinic review",
+      "author": {
+        "role": "clinician",
+        "name": "Demo Clinician"
+      },
+      "at": "2026-09-10T09:30:00Z",
+      "entries": [
+        {
+          "drugKey": "amlodipine-tab",
+          "displayName": "Amlodipine tablet",
+          "strength": {
+            "values": [
+              5
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "aspirin-tab",
+          "displayName": "Aspirin tablet",
+          "strength": {
+            "values": [
+              75
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "atorvastatin-tab",
+          "displayName": "Atorvastatin tablet",
+          "strength": {
+            "values": [
+              20
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "levothyroxine-tab",
+          "displayName": "Levothyroxine tablet",
+          "strength": {
+            "values": [
+              50
+            ],
+            "unit": "mcg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "metformin-tab",
+          "displayName": "Metformin tablet",
+          "strength": {
+            "values": [
+              500
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 2
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "paracetamol-tab",
+          "displayName": "Paracetamol tablet",
+          "strength": {
+            "values": [
+              500
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "prn"
+          },
+          "status": "active",
+          "flags": []
+        }
+      ],
+      "resolutions": [],
+      "agreements": [
+        {
+          "drugKey": "amlodipine-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "aspirin-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "atorvastatin-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "levothyroxine-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "metformin-tab",
+          "agreedBy": []
+        },
+        {
+          "drugKey": "paracetamol-tab",
+          "agreedBy": []
+        }
+      ],
+      "sourcesSeen": []
+    },
+    {
+      "id": "7d996ca5000ef80bc93df6070c59b9a475a737ee8cfcd3211f19ade340b3fa31",
+      "parentId": "362a0ac8c5b419403478830812f6d8c7ad58689b0c521f7a02df721026a2fb73",
+      "message": "Reconcile medicines at discharge",
+      "author": {
+        "role": "pharmacist",
+        "name": "Demo Pharmacist"
+      },
+      "at": "2026-11-20T10:00:00Z",
+      "entries": [
+        {
+          "drugKey": "amlodipine-tab",
+          "displayName": "Amlodipine tablet",
+          "strength": {
+            "values": [
+              5
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "aspirin-tab",
+          "displayName": "Aspirin tablet",
+          "strength": {
+            "values": [
+              75
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "stopped",
+          "flags": []
+        },
+        {
+          "drugKey": "atorvastatin-tab",
+          "displayName": "Atorvastatin tablet",
+          "strength": {
+            "values": [
+              20
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "cotrimoxazole-tab",
+          "displayName": "Cotrimoxazole tablet",
+          "strength": {
+            "values": [
+              800,
+              160
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 2
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "levothyroxine-tab",
+          "displayName": "Levothyroxine tablet",
+          "strength": {
+            "values": [
+              50
+            ],
+            "unit": "mcg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "metformin-tab",
+          "displayName": "Metformin tablet",
+          "strength": {
+            "values": [
+              500
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 2
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "pantoprazole-tab",
+          "displayName": "Pantoprazole tablet",
+          "strength": {
+            "values": [
+              40
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "scheduled",
+            "perDay": 1
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "paracetamol-tab",
+          "displayName": "Paracetamol tablet",
+          "strength": {
+            "values": [
+              500
+            ],
+            "unit": "mg"
+          },
+          "frequency": {
+            "kind": "prn"
+          },
+          "status": "active",
+          "flags": []
+        },
+        {
+          "drugKey": "salbutamol-inhaler",
+          "displayName": "Salbutamol inhaler",
+          "strength": {
+            "values": [
+              100
+            ],
+            "unit": "mcg"
+          },
+          "frequency": {
+            "kind": "prn"
+          },
+          "status": "active",
+          "flags": []
+        }
+      ],
+      "resolutions": [
+        {
+          "seq": 3,
+          "conflictId": "amlodipine-tab::DOSE",
+          "decision": {
+            "type": "choose",
+            "source": "hospital"
+          },
+          "reasonCode": "PER_DISPENSING_RECORD",
+          "by": {
+            "role": "pharmacist",
+            "name": "Demo Pharmacist"
+          },
+          "at": "2026-11-20T09:12:00Z",
+          "note": "Dispensing error confirmed. 5 mg is correct.",
+          "manual": false
+        },
+        {
+          "seq": 4,
+          "conflictId": "aspirin-tab::STATUS",
+          "decision": {
+            "type": "choose",
+            "source": "gp"
+          },
+          "reasonCode": "VERIFIED_WITH_PRESCRIBER",
+          "by": {
+            "role": "clinician",
+            "name": "Demo Clinician"
+          },
+          "at": "2026-11-20T09:13:00Z",
+          "note": "",
+          "manual": false
+        },
+        {
+          "seq": 5,
+          "conflictId": "cotrimoxazole-tab::OMISSION",
+          "decision": {
+            "type": "include"
+          },
+          "reasonCode": "PER_DISCHARGE_SUMMARY",
+          "by": {
+            "role": "clinician",
+            "name": "Demo Clinician"
+          },
+          "at": "2026-11-20T09:14:00Z",
+          "note": "Short course started in hospital.",
+          "manual": false
+        },
+        {
+          "seq": 1,
+          "conflictId": "metformin-tab::FREQUENCY",
+          "decision": {
+            "type": "choose",
+            "source": "hospital"
+          },
+          "reasonCode": "CONFIRMED_WITH_PATIENT",
+          "by": {
+            "role": "clinician",
+            "name": "Demo Clinician"
+          },
+          "at": "2026-11-20T09:10:00Z",
+          "note": "Prescribed twice daily. Patient counselled on adherence.",
+          "manual": false
+        },
+        {
+          "seq": 6,
+          "conflictId": "paracetamol-tab::DOSE",
+          "decision": {
+            "type": "choose",
+            "source": "hospital"
+          },
+          "reasonCode": "CLINICAL_JUDGEMENT",
+          "by": {
+            "role": "clinician",
+            "name": "Demo Clinician"
+          },
+          "at": "2026-11-20T09:15:00Z",
+          "note": "Patient tablets are 650 mg. Switch to 500 mg.",
+          "manual": false
+        },
+        {
+          "seq": 7,
+          "conflictId": "salbutamol-inhaler::OMISSION",
+          "decision": {
+            "type": "include"
+          },
+          "reasonCode": "CONFIRMED_WITH_PATIENT",
+          "by": {
+            "role": "clinician",
+            "name": "Demo Clinician"
+          },
+          "at": "2026-11-20T09:16:00Z",
+          "note": "Inhaler found at home. Add to the list.",
+          "manual": false
+        }
+      ],
+      "agreements": [
+        {
+          "drugKey": "atorvastatin-tab",
+          "agreedBy": [
+            "gp",
+            "hospital",
+            "patient",
+            "pharmacy"
+          ]
+        },
+        {
+          "drugKey": "levothyroxine-tab",
+          "agreedBy": [
+            "gp",
+            "hospital",
+            "patient",
+            "pharmacy"
+          ]
+        },
+        {
+          "drugKey": "pantoprazole-tab",
+          "agreedBy": [
+            "gp",
+            "hospital",
+            "patient",
+            "pharmacy"
+          ]
+        }
+      ],
+      "sourcesSeen": [
+        {
+          "id": "gp",
+          "asOf": "2026-10-30"
+        },
+        {
+          "id": "hospital",
+          "asOf": "2026-11-14"
+        },
+        {
+          "id": "patient",
+          "asOf": "2026-11-15"
+        },
+        {
+          "id": "pharmacy",
+          "asOf": "2026-11-12"
+        }
+      ]
+    }
+  ],
+  "resolutions": []
+}

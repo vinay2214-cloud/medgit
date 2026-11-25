@@ -76,6 +76,14 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Hooks: `protect-contract` blocked two shell commands. The first was a negative check that edited a scratch copy whose path was relative to `/tmp/medgit-vd` (`data/scenarios/route-form.json`). The second combined `cmp` on a relative scratch path with `rm`. Neither touched the repo. The agent stopped both times; the human set the method (file tools in `/tmp`, absolute paths, deletion in a separate command). For `core-checks`, `traceability` and `ui-no-hex`, no output was observed, so not confirmed.
 - Safety reviewer: not run. Task 1 changed no `src/core` file.
 
+### route-form-compare task 2: legacy case-file fixture (requirement 5.4)
+- `tests/fixtures/casefile-legacy-hero.json` was generated from commit `5be5639c3ad807c437dd4001b77afbc47f485a91`, with a clean working tree and no change to `src/`. It is never to be regenerated.
+- Method: a one-off Vitest file (deleted after one run) used the existing test helper `heroAfterCommit()`. That helper runs the hero `demoScript` through `validateResolution`, applies `demoCommit` with a fixed clock, and passes the result to `exportCaseFile` with the hero scenario's patient, notice and raw sources, no working resolutions, and `exportedAt` fixed at `2026-11-20T10:00:00Z`. It was not exported through the browser.
+- The file has 3 commits (`1602990`, `362a0ac`, head `7d996ca`), schema `medgit.case/1` and the synthetic notice. No commit entry and no raw item has a `form` or `route` key. In the same run, `importCaseFile` accepted it and `verifyChain` passed. SHA-256 of the file: `034e2b6b8480fde455f91fd5fef56df37c12730fee15ddea40d48e78e5cb6612`.
+- Checks: typecheck, lint, test (351 of 351), test:props (27 of 27), `--check` (all ok), validate:data, check-traceability, check-compliance, e2e (101 of 101).
+- Hooks: no block. For `core-checks` and `traceability` (post-save, matched by the generator file in `tests/`) and `ui-no-hex`, no output was observed, so not confirmed.
+- Safety reviewer: not run. Task 2 changed no `src/core` file.
+
 ## Decisions taken without changing the contract (flagged for the human)
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.
 - Chart columns and marker groups use sorted source ids (gp, hospital, patient, pharmacy), as review-ui 4.1 says ("id order"). The UX spec's examples list hospital first.

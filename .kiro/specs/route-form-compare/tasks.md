@@ -15,7 +15,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - `--check` prints `ok` for all four scenarios; hero, clean and messy output is unchanged. Run the two oracle mutations in the plan and record that both fail.
   - _Requirements: 3.8, 3.9_
 
-- [ ] 2. Legacy case-file fixture
+- [x] 2. Legacy case-file fixture
   - Before any code change: run the hero demo script, commit, export the case file, and save it as `tests/fixtures/casefile-legacy-hero.json`. Never regenerate it.
   - _Requirements: 5.4_
 
