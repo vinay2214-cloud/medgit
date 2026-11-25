@@ -2,16 +2,17 @@
  * JSON case file (medgit.case/1): save and reload a case.
  * Import validates every field it returns, drops unknown fields and never throws.
  * A broken commit chain is not a reason to reject a file; the caller shows verifyChain.
- * Validates interop-export 1.x, 2.x.
+ * Validates interop-export 1.x, 2.x; route-form-compare 2.3, 5.3, 5.4 (case-file part, step 6a).
  */
 
 import type { Clock } from './clock';
 import { err, ok, type CaseFileError, type Result } from './errors';
-import { ISSUE_CODES } from './normalise/index';
+import { FORM_TEXTS, ISSUE_CODES, ROUTE_TEXTS } from './normalise/index';
 import type {
   Actor,
   Commit,
   Decision,
+  DoseForm,
   EffectiveResolution,
   EntryFlag,
   Frequency,
@@ -20,6 +21,7 @@ import type {
   RawSourceList,
   ReasonCode,
   Resolution,
+  Route,
   SourceKind,
   Status,
   Strength,
@@ -70,7 +72,17 @@ function frequencyOut(f: Frequency | null): Frequency | null {
 }
 
 function entryOut(e: MedEntry): MedEntry {
-  return { drugKey: e.drugKey, displayName: e.displayName, strength: strengthOut(e.strength), frequency: frequencyOut(e.frequency), status: e.status, flags: [...e.flags] };
+  return {
+    drugKey: e.drugKey,
+    displayName: e.displayName,
+    strength: strengthOut(e.strength),
+    frequency: frequencyOut(e.frequency),
+    status: e.status,
+    // [route-form-compare] stated only; a not-stated form or route stays an absent key (requirement 2.3, 5.3)
+    ...(e.form !== undefined ? { form: e.form } : {}),
+    ...(e.route !== undefined ? { route: e.route } : {}),
+    flags: [...e.flags],
+  };
 }
 
 function decisionOut(d: Decision): Decision {
@@ -99,6 +111,7 @@ function effectiveOut(r: EffectiveResolution): EffectiveResolution {
 function rawItemOut(i: RawItem): RawItem {
   const out: RawItem = { name: i.name };
   if (i.form !== undefined) out.form = i.form;
+  if (i.route !== undefined) out.route = i.route; // [route-form-compare] requirement 5.3
   if (i.strength !== undefined) out.strength = i.strength;
   if (i.frequency !== undefined) out.frequency = i.frequency;
   if (i.status !== undefined) out.status = i.status;
@@ -187,6 +200,8 @@ const UNITS: readonly Unit[] = ['mg', 'mcg', 'ml', 'iu'];
 // Every entry flag the normaliser can produce (all issue codes but the blocking DUPLICATE_DRUG), so a commit
 // whose entries carry a route-form-compare flag still round-trips (interop-export 1.1, route-form-compare 1.6).
 const FLAGS: readonly EntryFlag[] = ISSUE_CODES.filter((c): c is EntryFlag => c !== 'DUPLICATE_DRUG');
+const DOSE_FORMS = Object.keys(FORM_TEXTS) as DoseForm[];
+const ROUTES = Object.keys(ROUTE_TEXTS) as Route[];
 const REASONS: readonly ReasonCode[] = ['VERIFIED_WITH_PRESCRIBER', 'CONFIRMED_WITH_PATIENT', 'PER_DISPENSING_RECORD', 'PER_DISCHARGE_SUMMARY', 'CLINICAL_JUDGEMENT', 'NEEDS_PHARMACIST_REVIEW'];
 const CONFLICT_ID = /^.+::(OMISSION|DOSE|FREQUENCY|STATUS)$/;
 
@@ -218,12 +233,18 @@ function frequency(v: unknown, path: string): Frequency {
 
 function medEntry(v: unknown, path: string): MedEntry {
   const r = rec(v, path);
+  // [route-form-compare] Optional; when present it must be a vocabulary word (requirement 5.4). null, "" or
+  // any other text is CASEFILE_INVALID, never read as "not stated" and never repaired.
+  const form = r.form === undefined ? undefined : oneOf(r.form, DOSE_FORMS, `${path}.form`);
+  const route = r.route === undefined ? undefined : oneOf(r.route, ROUTES, `${path}.route`);
   return {
     drugKey: text(r.drugKey, `${path}.drugKey`),
     displayName: text(r.displayName, `${path}.displayName`),
     strength: r.strength === null ? null : strength(r.strength, `${path}.strength`),
     frequency: r.frequency === null ? null : frequency(r.frequency, `${path}.frequency`),
     status: oneOf(r.status, STATUSES, `${path}.status`),
+    ...(form !== undefined ? { form } : {}),
+    ...(route !== undefined ? { route } : {}),
     flags: list(r.flags, `${path}.flags`, FLAGS.length).map((f, i) => oneOf(f, FLAGS, `${path}.flags[${i}]`)),
   };
 }
@@ -276,7 +297,8 @@ function effective(v: unknown, path: string): EffectiveResolution {
 function rawItem(v: unknown, path: string): RawItem {
   const r = rec(v, path);
   const out: RawItem = { name: text(r.name, `${path}.name`) };
-  for (const k of ['form', 'strength', 'frequency', 'status', 'note'] as const) {
+  // route: [route-form-compare] any string up to the length limit; a non-string is CASEFILE_INVALID (5.4)
+  for (const k of ['form', 'route', 'strength', 'frequency', 'status', 'note'] as const) {
     const x = optText(r[k], `${path}.${k}`);
     if (x !== undefined) out[k] = x;
   }

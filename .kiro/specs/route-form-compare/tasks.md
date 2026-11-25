@@ -39,12 +39,14 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Extend `mergeSources` with FORM and ROUTE, the kind order and five-field `changeVsBase`.
   - Golden: fixture `clean`, `conflicts`, `removedVsBase`; `tests/golden/merge.test.ts` unchanged and passing.
   - Note (human decision, 25 Nov 2026, moved from task 3): widen `ConflictKind` with FORM and ROUTE here, with `KIND_ORDER` FORM 4, ROUTE 5, and the guard-free `fieldOfKind` changes, in the task that first produces it, with its golden tests.
+  - Note (human decision, 26 Nov 2026): the case-file part of task 9 moved forward to step 6a, done before this task: `exportCaseFile` and `importCaseFile` carry entry `form` and `route` and raw `route`, absent stays absent, and the round-trip tripwire in `tests/golden/casefile.test.ts` must stay green at every commit from now on. When `ConflictKind` gains FORM and ROUTE here, widen the case-file `CONFLICT_ID` check too, with a round-trip golden holding a resolution on a `::FORM` and a `::ROUTE` conflict.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
 
 - [ ] 7. Decisions and draft
   - Extend `validateResolution`, `isValidCustomValue` and `applyResolutions` per design.md.
   - Golden: `tests/golden/route-form-decisions.test.ts` with the fixed decision table.
   - Note (human decision, 25 Nov 2026, moved from task 3): widen the custom `Decision` value with `DoseForm` and `Route` here, in the task that first produces it, with its golden tests.
+  - Note (step 6a follow-up, 26 Nov 2026): the case-file import of a `custom` string value accepts statuses only; widen it to `DoseForm` and `Route` words in this task, with a round-trip golden holding `custom` on a `::FORM` and a `::ROUTE` conflict.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
 - [ ] 8. History, markers
@@ -55,6 +57,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
 - [ ] 9. Case file and FHIR
   - Extend the case-file guards and exporter, `toFhirBundle` and `fromFhirBundle`.
   - Golden: legacy fixture imports and `verifyChain` passes; new FHIR case on the decided fixture; existing FHIR and case-file goldens unchanged.
+  - Note (human decision, 26 Nov 2026): the case-file part (guards and exporter for entry `form` and `route` and raw `route`, the legacy fixture golden) moved to step 6a, before task 6. What is left here is FHIR (`toFhirBundle`, `fromFhirBundle`) and a final check that the step 6a case-file tests still pass.
   - _Requirements: 2.4, 5.3, 5.4, 5.5, 5.6_
 
 - [ ] 10. Properties

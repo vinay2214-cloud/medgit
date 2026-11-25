@@ -1,6 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import routeForm from '../../data/scenarios/route-form.json';
-import { applyResolutions, commitDraft, exportCaseFile, fixedClock, importCaseFile, mergeSources, normaliseSourceList, verifyChain, type CaseState, type RawItem } from '@core';
+import {
+  applyResolutions,
+  commitDraft,
+  exportCaseFile,
+  fixedClock,
+  formatFormRoute,
+  importCaseFile,
+  mergeSources,
+  normaliseSourceList,
+  replayPriorCommits,
+  verifyChain,
+  type CaseState,
+  type PriorCommit,
+  type RawItem,
+  type RawSourceList,
+} from '@core';
 import { formulary, heroAfterCommit, heroScenario, scenarioHistory, scenarios } from '../helpers/data';
 
 function heroState(): CaseState {
@@ -44,43 +59,121 @@ describe('golden: case file', () => {
     }
   });
 
-  // Validates: interop-export 1.1, route-form-compare 1.6
-  it('a commit whose entries carry the new form and route flags round-trips and still verifies', () => {
-    // Both sources say the same, so every medicine is agreed and the commit needs no decision.
-    const items = [
+  // Round-trip tripwire (step 6a). Must stay green at every commit from now on; never weaken it.
+  // Validates: interop-export 1.1, route-form-compare 1.6, 2.3, 5.3
+  it('a history whose entries carry form, route and the new flags round-trips with the same ids and verifies', () => {
+    // Prior commits: replayPriorCommits stores the form and route read from each item.
+    const prior: PriorCommit[] = [
+      { message: 'Prior list', author: { role: 'clinician' }, at: '2026-11-01T09:00:00Z', items: [
+        { name: 'Metformin', form: 'tab', route: 'PO', strength: '500 mg', frequency: 'BD' }, // tablet, oral
+        { name: 'Atorvastatin', strength: '20 mg', frequency: 'OD' }, // nothing stated
+        { name: 'Salbutamol inhaler', form: 'MDI', route: 'oral', strength: '100 mcg', frequency: 'PRN' }, // ROUTE_NOT_IN_FORMULARY
+      ] },
+      { message: 'Prior list 2', author: { role: 'pharmacist', name: 'Demo Pharmacist' }, at: '2026-11-05T09:00:00Z', items: [
+        { name: 'Amoxicillin', form: 'tablet', strength: '500 mg', frequency: 'TDS' }, // FORM_NOT_IN_FORMULARY
+        { name: 'Omeprazole', route: 'by mouth', strength: '20 mg', frequency: 'OD' }, // route only
+      ] },
+    ];
+    // Head commit: both sources say the same, so every medicine is agreed and no decision is needed.
+    const items: RawItem[] = [
       { name: 'Amoxicillin', form: 'tablet', strength: '500 mg', frequency: 'TDS' }, // formulary: capsule
       { name: 'Metformin', form: 'effervescent', strength: '500 mg', frequency: 'BD' }, // unreadable form
       { name: 'Omeprazole', route: 'inhaled', strength: '20 mg', frequency: 'OD' }, // formulary: oral
       { name: 'Salbutamol inhaler', route: 'nasal', strength: '100 mcg', frequency: 'PRN' }, // unreadable route
     ];
-    const raw = [
-      { id: 'gp', label: 'GP record', kind: 'prescriber' as const, asOf: '2026-11-12', items },
-      { id: 'hospital', label: 'Hospital discharge list', kind: 'prescriber' as const, asOf: '2026-11-18', items },
+    const rawSources: RawSourceList[] = [
+      { id: 'gp', label: 'GP record', kind: 'prescriber', asOf: '2026-11-12', items },
+      { id: 'hospital', label: 'Hospital discharge list', kind: 'prescriber', asOf: '2026-11-18', items },
     ];
-    const m = mergeSources(raw.map((s) => normaliseSourceList(s, formulary).list), null);
+    const replayed = replayPriorCommits(prior, formulary);
+    const m = mergeSources(rawSources.map((s) => normaliseSourceList(s, formulary).list), replayed[replayed.length - 1] ?? null);
     if (!m.ok) throw new Error(m.error.code);
-    const c = commitDraft({ merge: m.value, draft: applyResolutions(m.value, []), parent: null, message: 'Flags', author: { role: 'pharmacist' }, clock: fixedClock('2026-11-20T10:00:00Z') });
+    const c = commitDraft({ merge: m.value, draft: applyResolutions(m.value, []), parent: replayed[replayed.length - 1] ?? null, message: 'Flags', author: { role: 'pharmacist' }, clock: fixedClock('2026-11-20T10:00:00Z') });
     if (!c.ok) throw new Error(c.error.code);
+    const history = [...replayed, c.value];
+    expect(verifyChain(history)).toEqual({ ok: true, value: true });
     expect([...new Set(c.value.entries.flatMap((e) => e.flags))].sort()).toEqual(['FORM_NOT_IN_FORMULARY', 'ROUTE_NOT_IN_FORMULARY', 'UNPARSED_FORM', 'UNPARSED_ROUTE']);
-    // Tripwire for route-form-compare task 6: this commit carries the new flags but no form or route values,
-    // because the merge does not copy them yet. When task 6 keeps them, this test fails until entryOut and
-    // medEntry carry form and route (task 9). Do not weaken it then.
-    // Raw items without route: the case file carries raw route only from task 9 (route-form-compare 5.3).
-    const withoutRoute = (i: RawItem): RawItem => Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'route')) as unknown as RawItem;
-    const rawSources = raw.map((s) => ({ ...s, items: s.items.map(withoutRoute) }));
-    const state: CaseState = { scenarioId: 'flags', patient: heroScenario.patient, syntheticNotice: heroScenario.syntheticNotice, rawSources, history: [c.value], resolutions: [] };
-    const back = importCaseFile(exportCaseFile(state, fixedClock('2026-11-20T10:05:00Z')));
+    // Hand-typed form-route summaries of the replayed commits (section 2a): absent stays absent.
+    expect(history.slice(0, 2).map((h) => Object.fromEntries(h.entries.map((e) => [e.drugKey, formatFormRoute(e)])))).toEqual([
+      { 'atorvastatin-tab': 'null|null', 'metformin-tab': 'tablet|oral', 'salbutamol-inhaler': 'inhaler|oral' },
+      { 'amoxicillin-cap': 'tablet|null', 'omeprazole-cap': 'null|oral' },
+    ]);
+
+    const state: CaseState = { scenarioId: 'flags', patient: heroScenario.patient, syntheticNotice: heroScenario.syntheticNotice, rawSources, history, resolutions: [] };
+    const text = exportCaseFile(state, fixedClock('2026-11-20T10:05:00Z'));
+    const back = importCaseFile(text);
     expect(back).toEqual({ ok: true, value: state });
-    if (back.ok) expect(verifyChain(back.value.history)).toEqual({ ok: true, value: true });
+    if (!back.ok) return;
+    expect(back.value.history.map((h) => h.id)).toEqual(history.map((h) => h.id));
+    expect(verifyChain(back.value.history)).toEqual({ ok: true, value: true });
+    expect(exportCaseFile(back.value, fixedClock('2026-11-20T10:05:00Z'))).toBe(text);
+    // Not stated is an absent key in the file: no null, no empty string, no key at all.
+    const file = JSON.parse(text) as { history: { entries: Record<string, unknown>[] }[]; sources: { items: Record<string, unknown>[] }[] };
+    const atorvastatin = file.history[0]?.entries.find((e) => e.drugKey === 'atorvastatin-tab');
+    expect(atorvastatin && ('form' in atorvastatin || 'route' in atorvastatin)).toBe(false);
+    expect(text).not.toMatch(/"(form|route)": (null|"")/);
+    expect(file.sources[0]?.items.map((i) => i.route ?? '-')).toEqual(['-', '-', 'inhaled', 'nasal']);
   });
 
-  // Validates: interop-export 1.1
-  it('guard until route-form-compare task 9: no scenario prior commit states a form or route', () => {
-    // replayPriorCommits stores form and route on entries since task 5, but the case file carries them only
-    // from task 9, so a prior commit with either would fail verifyChain after a case-file round trip.
-    for (const s of [...scenarios, routeForm as unknown as { id: string; priorCommits: { items: RawItem[] }[] }]) {
-      for (const p of s.priorCommits) for (const i of p.items) expect('form' in i || 'route' in i, s.id).toBe(false);
+  // Validates: route-form-compare 5.4
+  it('import keeps form and route absent when absent, and rejects an entry form or route that is not a vocabulary word', () => {
+    const base = JSON.parse(exportCaseFile(heroState(), fixedClock('2026-11-20T10:05:00Z'))) as { history: { entries: Record<string, unknown>[] }[]; sources: { items: Record<string, unknown>[] }[] };
+    const withEntry = (patch: Record<string, unknown>) => {
+      const f = structuredClone(base);
+      Object.assign(f.history[0]?.entries[0] ?? {}, patch);
+      return importCaseFile(JSON.stringify(f));
+    };
+    // Not repaired: no case folding, no trimming, no synonym, no word from the other vocabulary.
+    const bad = [
+      ['form', null], ['form', ''], ['form', 'Tablet'], ['form', 'tab'], ['form', ' tablet'], ['form', 'eye drops'], ['form', 'oral'], ['form', 7],
+      ['route', null], ['route', 'PO'], ['route', 'by mouth'], ['route', 'Oral'], ['route', ' oral '], ['route', 'tablet'], ['route', true],
+    ] as const;
+    for (const [field, value] of bad) {
+      const r = withEntry({ [field]: value });
+      expect(r, `${field} ${String(value)}`).toEqual({ ok: false, error: { code: 'CASEFILE_INVALID', message: `history[0].entries[0].${field} is not valid` } });
     }
+    const ok = withEntry({ form: 'oral-solution', route: 'subcutaneous' });
+    expect(ok.ok && ok.value.history[0]?.entries[0]).toMatchObject({ form: 'oral-solution', route: 'subcutaneous' });
+    const plain = importCaseFile(JSON.stringify(base));
+    expect(plain.ok && plain.value.history.every((h) => h.entries.every((e) => !('form' in e) && !('route' in e)))).toBe(true);
+  });
+
+  // Validates: route-form-compare 5.3, 5.4
+  it('import keeps a raw route as written, keeps it absent when absent, and rejects a raw route that is not a string', () => {
+    const base = JSON.parse(exportCaseFile(heroState(), fixedClock('2026-11-20T10:05:00Z'))) as { sources: { items: Record<string, unknown>[] }[] };
+    const withItem = (patch: Record<string, unknown>) => {
+      const f = structuredClone(base);
+      Object.assign(f.sources[0]?.items[0] ?? {}, patch);
+      return importCaseFile(JSON.stringify(f));
+    };
+    for (const route of ['per os', 'не oral', '', '  PO  ']) {
+      const r = withItem({ route });
+      expect(r.ok && r.value.rawSources[0]?.items[0]?.route, route).toBe(route);
+    }
+    for (const route of [null, 1, ['oral'], { code: 'oral' }]) {
+      expect(withItem({ route }), JSON.stringify(route)).toEqual({ ok: false, error: { code: 'CASEFILE_INVALID', message: 'sources[0].items[0].route is not a string' } });
+    }
+    expect(withItem({ route: 'x'.repeat(2001) })).toEqual({ ok: false, error: { code: 'CASEFILE_INVALID', message: 'sources[0].items[0].route is too long' } });
+    const plain = importCaseFile(JSON.stringify(base));
+    expect(plain.ok && plain.value.rawSources.every((s) => s.items.every((i) => !('route' in i)))).toBe(true);
+  });
+
+  // Validates: route-form-compare 5.4, 2.3, 2.4
+  it('the legacy hero case file imports, its chain verifies with the recorded ids, and re-exports byte for byte', () => {
+    const text = readFileSync(new URL('../fixtures/casefile-legacy-hero.json', import.meta.url), 'utf8');
+    const r = importCaseFile(text);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // Ids recorded in docs/KIRO_LOG.md when the fixture was made (task 2, before any code change).
+    expect(r.value.history.map((c) => c.id)).toEqual([
+      '1602990f7cb139dd270d9cd38fda24ef9efe73ee217cdd60ffa52149036bae70',
+      '362a0ac8c5b419403478830812f6d8c7ad58689b0c521f7a02df721026a2fb73',
+      '7d996ca5000ef80bc93df6070c59b9a475a737ee8cfcd3211f19ade340b3fa31',
+    ]);
+    expect(verifyChain(r.value.history)).toEqual({ ok: true, value: true });
+    for (const c of r.value.history) for (const e of c.entries) expect('form' in e || 'route' in e).toBe(false);
+    // A legacy export adds no key: re-exporting with the fixture's own time gives the same text.
+    expect(exportCaseFile(r.value, fixedClock('2026-11-20T10:00:00Z'))).toBe(text.replace(/\n$/, ''));
   });
 
   // Validates: interop-export 2.5
