@@ -132,6 +132,27 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (526 of 526), test:props (27 of 27), `--check` (all ok), validate:data, check-traceability `--strict`, check-compliance, e2e (101 of 101).
 - Post-save hooks (`core-checks`, `traceability`): no output observed for any save, so not confirmed that they ran.
 
+### route-form-compare: P-RF2 blank test must be independent (docs only, `6c7b358`)
+- `design.md` P-RF2 now names the foreign-character outcome, defines blank as "no letter, mark or number of any script", and requires the property to decide blank-ness and foreign characters with its own predicates, not `norm() === ''` or `hasForeignChar`. Raised by the safety-reviewer in the previous session.
+
+### route-form-compare task 5: normaliser integration (requirements 1.1, 1.5, 1.6, 1.7, 2.1, 2.2, 3.9)
+- Code: `normaliseItem` reads form via `parseForm(raw.form)` and route via `parseRoute(raw.route)`. `mapDrug` still gets the raw form text and never the route. `FORM_NOT_IN_FORMULARY` / `ROUTE_NOT_IN_FORMULARY` fire when the drug is mapped and the word read differs. Not stated is an absent key (conditional spreads). Also added: `formatFormRoute`, form and route in `renderRaw`, and a `loadFormulary` check that the item's form and route are vocabulary words.
+- `IssueCode` widened with the four codes (deferred from task 3). `ISSUE_CODES` is now built from a `Record<IssueCode, true>`, so a missing code fails to compile.
+- Copy: `copy.problems` has four entries returning the existing `issue.*` deck strings unchanged; no new text. Lines for these codes do not name the medicine because the deck strings have no placeholder.
+- Tests: `tests/golden/route-form.test.ts` (fixture `normalised`, `formRoute`, `issues`, issue records, absent keys), `tests/core/normalise-form-route.test.ts`, `tests/ui/problems-form-route.test.tsx`, and two tests in `tests/golden/casefile.test.ts`. Unit tests went from 526 to 540. `tests/golden/normalise.test.ts` is unchanged and passes.
+- Scratch mutations (Kiro agent, shell, reverted byte for byte): filling an absent form from `item.form` gave 5 failures; giving `raw.route` to `mapDrug` gave 1 failure (Metformin with route "salbutamol inhaler" became `salbutamol-inhaler`, "500000 mcg").
+- Fixtures: `--check` scenario lines unchanged. A throwaway Vitest file (deleted) confirmed that the legacy hero fixture imports (3 commits), `verifyChain` passes and no commit has a `form` or `route` key. messy's patient "Salbutamol" with form "tab" is unmapped, so it now carries form `tablet` with no flag; no golden value changes.
+- Safety reviewer, first run: FAIL. `casefile.ts` `FLAGS` listed only the five old flags, so a committed entry with a new flag gave `CASEFILE_INVALID` on re-import. Fixed by deriving `FLAGS` from `ISSUE_CODES` minus `DUPLICATE_DRUG`. The new round-trip test fails with the old list ("history[0].entries[0].flags[0] is not valid") and passes with the fix. Also from its risks: hand-typed `normaliseItem` mapping cases (Salbutamol with inhaler, MDI, metered dose inhaler, "не inhaler"; cross-checked with `reference.py --item`), and a guard that no scenario prior commit states form or route.
+- Safety reviewer, second run: previous FAIL resolved; all invariants PASS; no circular import; `FLAGS` still rejects `DUPLICATE_DRUG` and unknown codes.
+- Known gaps carried to later tasks:
+  - The case file does not carry raw `route`, entry `form`/`route`, FORM/ROUTE conflict ids or custom form/route values until task 9. The flagged-commit test is a tripwire for task 6: when the merge keeps form and route, it fails until `entryOut` and `medEntry` carry them.
+  - A committed entry can carry `FORM_NOT_IN_FORMULARY` without a `form` until task 6, because `cloneEntry` does not copy form or route yet.
+  - "Salbutamol" with form "MDI" is `unmapped:salbutamol` while "Salbutamol" with "inhaler" is `salbutamol-inhaler` (existing mapping behaviour, unchanged). The same medicine can show as two OMISSION conflicts, which over-reports rather than hides.
+  - `renderRaw` is not stable for unmapped entries whose form text completes an alias (documented as "for mapped drugs").
+- Known limit, accepted (from the previous review): results for characters newer than the runtime's Unicode version depend on the runtime (oracle Python 13.0, Node 17.0). Accepted because the fixtures are all ASCII.
+- Checks: typecheck, lint, test (540 of 540), test:props (27 of 27), `--check` (all ok), validate:data, check-traceability `--strict`, check-compliance, e2e (101 of 101).
+- Hooks: no block in this session. Post-save hooks (`core-checks`, `traceability`): no output observed, so not confirmed that they ran.
+
 ## Decisions taken without changing the contract (flagged for the human)
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.
 - Chart columns and marker groups use sorted source ids (gp, hospital, patient, pharmacy), as review-ui 4.1 says ("id order"). The UX spec's examples list hospital first.

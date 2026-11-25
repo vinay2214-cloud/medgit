@@ -1,9 +1,11 @@
 /**
  * Formulary loading and alias index.
- * Validates formulary-normaliser 1.1, 1.2, 1.3, 1.4.
+ * Validates formulary-normaliser 1.1, 1.2, 1.3, 1.4; route-form-compare 1.5 (form and route are vocabulary words).
  */
 
 import { err, ok, type FormularyError, type Result } from './errors';
+import { FORM_TEXTS } from './normalise/form';
+import { ROUTE_TEXTS } from './normalise/route';
 import { compareCodeUnits, tokens } from './text';
 import type { Formulary, FormularyItem, Unit } from './types';
 
@@ -24,6 +26,10 @@ function parseItem(raw: unknown, index: number): Result<FormularyItem, Formulary
     const v = raw[f];
     if (typeof v !== 'string' || v.trim() === '') return invalid(`items[${index}] lacks the field ${f}`);
   }
+  // [route-form-compare] The item's form and route are compared with the words read from a list
+  // (FORM_NOT_IN_FORMULARY / ROUTE_NOT_IN_FORMULARY), so they must be vocabulary words (section 2a).
+  if (!Object.hasOwn(FORM_TEXTS, raw.form as string)) return invalid(`items[${index}] form "${String(raw.form)}" is not a dosage form word`);
+  if (!Object.hasOwn(ROUTE_TEXTS, raw.route as string)) return invalid(`items[${index}] route "${String(raw.route)}" is not a route word`);
   const unit = raw.canonicalUnit;
   if (typeof unit !== 'string' || !(UNITS as readonly string[]).includes(unit)) {
     return invalid(`items[${index}] lacks a valid canonicalUnit`);

@@ -29,7 +29,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Table tests for every accepted text, blank, absent, unreadable, very long and non-Latin input.
   - _Requirements: 1.2, 1.3, 1.4, 1.8, 1.9, 2.2_
 
-- [ ] 5. Normaliser integration
+- [x] 5. Normaliser integration
   - Wire the readers into `normaliseItem` (route not given to `mapDrug`), add the formulary flags, the `loadFormulary` vocabulary check, `formatFormRoute`, and `renderRaw` form and route.
   - Golden: `tests/golden/route-form.test.ts` for `normalised`, `formRoute` and `issues`; confirm `tests/golden/normalise.test.ts` is unchanged and passes.
   - Note (human decision, 25 Nov 2026, moved from task 3): widen `IssueCode` with `UNPARSED_FORM`, `UNPARSED_ROUTE`, `FORM_NOT_IN_FORMULARY` and `ROUTE_NOT_IN_FORMULARY` here, in the task that first produces it, with its golden tests.

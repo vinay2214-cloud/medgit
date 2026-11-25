@@ -4,6 +4,14 @@
  */
 import type { ConflictKind, IssueCode, ReasonCode, Role } from '@core';
 
+/** UX_SPEC 8.1 issue.* rows. Used as copy.issue and, unchanged, as the problems-panel lines for these codes. */
+const ISSUE = {
+  UNPARSED_FORM: 'The form could not be read. It is shown as not stated.',
+  UNPARSED_ROUTE: 'The route could not be read. It is shown as not stated.',
+  FORM_NOT_IN_FORMULARY: "This list gives a different form from the formulary entry. The list's form is kept.",
+  ROUTE_NOT_IN_FORMULARY: "This list gives a different route from the formulary entry. The list's route is kept.",
+} as const;
+
 export const copy = {
   app: { title: 'MedGit', tagline: 'Reconcile medicine lists the way git merges branches.' },
   notice: {
@@ -135,12 +143,7 @@ export const copy = {
     reload: 'Reload',
   },
   cell: { unreadable: 'Unreadable', notStated: 'Not stated' },
-  issue: {
-    UNPARSED_FORM: 'The form could not be read. It is shown as not stated.',
-    UNPARSED_ROUTE: 'The route could not be read. It is shown as not stated.',
-    FORM_NOT_IN_FORMULARY: "This list gives a different form from the formulary entry. The list's form is kept.",
-    ROUTE_NOT_IN_FORMULARY: "This list gives a different route from the formulary entry. The list's route is kept.",
-  },
+  issue: ISSUE,
   form: {
     tablet: 'Tablet',
     capsule: 'Capsule',
@@ -207,6 +210,11 @@ export const copy = {
     UNPARSED_STATUS: (text: string) => `Could not read the status '${text}'.`,
     STRENGTH_NOT_IN_FORMULARY: (text: string) => `The strength '${text}' is not a listed strength for this medicine. It is kept as written.`,
     DUPLICATE_DRUG: (text: string) => `'${text}' appears twice in this list.`,
+    // [route-form-compare] The deck strings take no placeholder, so the raw text is not shown in the line.
+    UNPARSED_FORM: () => ISSUE.UNPARSED_FORM,
+    UNPARSED_ROUTE: () => ISSUE.UNPARSED_ROUTE,
+    FORM_NOT_IN_FORMULARY: () => ISSUE.FORM_NOT_IN_FORMULARY,
+    ROUTE_NOT_IN_FORMULARY: () => ISSUE.ROUTE_NOT_IN_FORMULARY,
   } satisfies Record<IssueCode | 'title' | 'link', unknown>,
   role: {
     label: 'Role',

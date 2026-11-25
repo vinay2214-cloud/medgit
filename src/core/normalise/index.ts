@@ -1,6 +1,7 @@
 /**
  * Item and source-list normalisation, value strings and rendering.
  * Validates formulary-normaliser 2.4, 2.5, 3.5, 3.7, 6.1 to 6.5, 7.1, 7.2.
+ * Validates route-form-compare 1.1, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 3.9.
  */
 
 import { compareCodeUnits, norm } from '../text';
@@ -20,6 +21,8 @@ import { formatFrequency, parseFrequency } from './frequency';
 import { mapDrug } from './mapDrug';
 import { formatStrength, parseStrength } from './strength';
 import { parseStatus } from './status';
+import { formatForm, parseForm } from './form';
+import { formatRoute, parseRoute } from './route';
 
 export { mapDrug } from './mapDrug';
 export { parseStrength, formatStrength, round6 } from './strength';
@@ -47,6 +50,7 @@ export function normaliseItem(raw: RawItem, formulary: Formulary, itemIndex = 0)
   const strengthText = str(raw.strength);
   const frequencyText = str(raw.frequency);
   const statusText = str(raw.status);
+  const routeText = str(raw.route);
   const issues: NormIssue[] = [];
 
   const id = mapDrug(name, form, formulary);
@@ -79,8 +83,32 @@ export function normaliseItem(raw: RawItem, formulary: Formulary, itemIndex = 0)
   const st = parseStatus(statusText);
   if (st.issue) issues.push({ code: st.issue, itemIndex, field: 'status', text: statusText ?? '' });
 
+  // [route-form-compare] Form only from raw.form, route only from raw.route (section 2a). Never from the
+  // name, the formulary, another source or a default. raw.route is not given to mapDrug (requirement 1.7).
+  const fo = parseForm(form);
+  if (fo.issue) issues.push({ code: fo.issue, itemIndex, field: 'form', text: form ?? '' });
+  else if (item && fo.form !== undefined && fo.form !== item.form) {
+    issues.push({ code: 'FORM_NOT_IN_FORMULARY', itemIndex, field: 'form', text: form ?? '' });
+  }
+  const ro = parseRoute(routeText);
+  if (ro.issue) issues.push({ code: ro.issue, itemIndex, field: 'route', text: routeText ?? '' });
+  else if (item && ro.route !== undefined && ro.route !== item.route) {
+    issues.push({ code: 'ROUTE_NOT_IN_FORMULARY', itemIndex, field: 'route', text: routeText ?? '' });
+  }
+
   const flags = [...new Set(issues.map((i) => i.code as EntryFlag))].sort(compareCodeUnits);
-  return { entry: { drugKey, displayName, strength, frequency, status: st.status, flags }, issues };
+  // Conditional spreads: a not-stated form or route is an absent key, never undefined or null (requirement 2.3).
+  const entry: MedEntry = {
+    drugKey,
+    displayName,
+    strength,
+    frequency,
+    status: st.status,
+    ...(fo.form !== undefined ? { form: fo.form } : {}),
+    ...(ro.route !== undefined ? { route: ro.route } : {}),
+    flags,
+  };
+  return { entry, issues };
 }
 
 /**
@@ -110,20 +138,35 @@ export function formatEntry(e: Pick<MedEntry, 'strength' | 'frequency' | 'status
   return `${formatStrength(e.strength)}|${formatFrequency(e.frequency)}|${e.status}`;
 }
 
+/** [route-form-compare] Form-route summary "<form>|<route>", with null for not stated, e.g. "tablet|oral". */
+export function formatFormRoute(e: Pick<MedEntry, 'form' | 'route'>): string {
+  return `${String(formatForm(e.form))}|${String(formatRoute(e.route))}`;
+}
+
 /** Turn an entry back into a raw item that normalises to the same values (for mapped drugs). */
 export function renderRaw(entry: MedEntry): RawItem {
   const raw: RawItem = { name: entry.displayName };
+  // The vocabulary word is itself an accepted text after norm() ("eye-drops" reads as "eye drops").
+  if (entry.form !== undefined) raw.form = entry.form;
+  if (entry.route !== undefined) raw.route = entry.route;
   if (entry.strength !== null) raw.strength = formatStrength(entry.strength);
   if (entry.frequency !== null) raw.frequency = entry.frequency.kind === 'prn' ? 'PRN' : `${entry.frequency.perDay}/day`;
   raw.status = entry.status; // "on-hold" normalises to "on hold"
   return raw;
 }
 
-export const ISSUE_CODES: readonly IssueCode[] = [
-  'UNMAPPED_DRUG',
-  'UNPARSED_STRENGTH',
-  'STRENGTH_NOT_IN_FORMULARY',
-  'UNPARSED_FREQUENCY',
-  'UNPARSED_STATUS',
-  'DUPLICATE_DRUG',
-];
+// A Record over the IssueCode union, so adding a code to the union without listing it here fails to compile
+// (casefile.ts derives the importable entry flags from this list).
+const ISSUE_CODE_SET: Record<IssueCode, true> = {
+  UNMAPPED_DRUG: true,
+  UNPARSED_STRENGTH: true,
+  STRENGTH_NOT_IN_FORMULARY: true,
+  UNPARSED_FREQUENCY: true,
+  UNPARSED_STATUS: true,
+  DUPLICATE_DRUG: true,
+  UNPARSED_FORM: true,
+  UNPARSED_ROUTE: true,
+  FORM_NOT_IN_FORMULARY: true,
+  ROUTE_NOT_IN_FORMULARY: true,
+};
+export const ISSUE_CODES: readonly IssueCode[] = Object.keys(ISSUE_CODE_SET) as IssueCode[];

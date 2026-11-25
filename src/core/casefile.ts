@@ -7,6 +7,7 @@
 
 import type { Clock } from './clock';
 import { err, ok, type CaseFileError, type Result } from './errors';
+import { ISSUE_CODES } from './normalise/index';
 import type {
   Actor,
   Commit,
@@ -183,7 +184,9 @@ const ROLES = ['clinician', 'pharmacist'] as const;
 const KINDS: readonly SourceKind[] = ['prescriber', 'dispenser', 'patient'];
 const STATUSES: readonly Status[] = ['active', 'stopped', 'on-hold'];
 const UNITS: readonly Unit[] = ['mg', 'mcg', 'ml', 'iu'];
-const FLAGS: readonly EntryFlag[] = ['UNMAPPED_DRUG', 'UNPARSED_STRENGTH', 'STRENGTH_NOT_IN_FORMULARY', 'UNPARSED_FREQUENCY', 'UNPARSED_STATUS'];
+// Every entry flag the normaliser can produce (all issue codes but the blocking DUPLICATE_DRUG), so a commit
+// whose entries carry a route-form-compare flag still round-trips (interop-export 1.1, route-form-compare 1.6).
+const FLAGS: readonly EntryFlag[] = ISSUE_CODES.filter((c): c is EntryFlag => c !== 'DUPLICATE_DRUG');
 const REASONS: readonly ReasonCode[] = ['VERIFIED_WITH_PRESCRIBER', 'CONFIRMED_WITH_PATIENT', 'PER_DISPENSING_RECORD', 'PER_DISCHARGE_SUMMARY', 'CLINICAL_JUDGEMENT', 'NEEDS_PHARMACIST_REVIEW'];
 const CONFLICT_ID = /^.+::(OMISSION|DOSE|FREQUENCY|STATUS)$/;
 

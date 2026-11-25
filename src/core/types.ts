@@ -49,7 +49,12 @@ export type IssueCode =
   | 'STRENGTH_NOT_IN_FORMULARY'
   | 'UNPARSED_FREQUENCY'
   | 'UNPARSED_STATUS'
-  | 'DUPLICATE_DRUG';
+  | 'DUPLICATE_DRUG'
+  // [route-form-compare] non-blocking, become entry flags
+  | 'UNPARSED_FORM'
+  | 'UNPARSED_ROUTE'
+  | 'FORM_NOT_IN_FORMULARY'
+  | 'ROUTE_NOT_IN_FORMULARY';
 
 export type EntryFlag = Exclude<IssueCode, 'DUPLICATE_DRUG'>;
 
