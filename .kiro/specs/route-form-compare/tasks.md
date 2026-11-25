@@ -19,8 +19,9 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Before any code change: run the hero demo script, commit, export the case file, and save it as `tests/fixtures/casefile-legacy-hero.json`. Never regenerate it.
   - _Requirements: 5.4_
 
-- [ ] 3. Types
+- [x] 3. Types
   - Add the types from `docs/MERGE_SEMANTICS.md` section 2 to `src/core/types.ts`; widen `NormIssue['field']` and the error unions. No behaviour change yet; all tests pass.
+  - Note (human decision, 25 Nov 2026): this task adds only the types that compile on their own: `DoseForm`, `Route`, `MedEntry.form?` and `route?`, `RawItem.route?`, `NormIssue['field']` and `DiffField`. "The error unions" means the issue-code union; `errors.ts` does not change. Three widenings are deferred, each to the task that first produces it, with its golden tests: the `IssueCode` widening moves to task 5; the `ConflictKind` widening (with `KIND_ORDER` FORM 4, ROUTE 5, and the guard-free `fieldOfKind` changes) moves to task 6; the custom `Decision` value widening moves to task 7.
   - _Requirements: 2.3_
 
 - [ ] 4. Form and route readers
@@ -31,16 +32,19 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
 - [ ] 5. Normaliser integration
   - Wire the readers into `normaliseItem` (route not given to `mapDrug`), add the formulary flags, the `loadFormulary` vocabulary check, `formatFormRoute`, and `renderRaw` form and route.
   - Golden: `tests/golden/route-form.test.ts` for `normalised`, `formRoute` and `issues`; confirm `tests/golden/normalise.test.ts` is unchanged and passes.
+  - Note (human decision, 25 Nov 2026, moved from task 3): widen `IssueCode` with `UNPARSED_FORM`, `UNPARSED_ROUTE`, `FORM_NOT_IN_FORMULARY` and `ROUTE_NOT_IN_FORMULARY` here, in the task that first produces it, with its golden tests.
   - _Requirements: 1.1, 1.5, 1.6, 1.7, 2.1, 2.2, 3.9_
 
 - [ ] 6. Merge
   - Extend `mergeSources` with FORM and ROUTE, the kind order and five-field `changeVsBase`.
   - Golden: fixture `clean`, `conflicts`, `removedVsBase`; `tests/golden/merge.test.ts` unchanged and passing.
+  - Note (human decision, 25 Nov 2026, moved from task 3): widen `ConflictKind` with FORM and ROUTE here, with `KIND_ORDER` FORM 4, ROUTE 5, and the guard-free `fieldOfKind` changes, in the task that first produces it, with its golden tests.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
 
 - [ ] 7. Decisions and draft
   - Extend `validateResolution`, `isValidCustomValue` and `applyResolutions` per design.md.
   - Golden: `tests/golden/route-form-decisions.test.ts` with the fixed decision table.
+  - Note (human decision, 25 Nov 2026, moved from task 3): widen the custom `Decision` value with `DoseForm` and `Route` here, in the task that first produces it, with its golden tests.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
 - [ ] 8. History, markers

@@ -16,6 +16,33 @@ export interface Strength {
 
 export type Frequency = { kind: 'scheduled'; perDay: 1 | 2 | 3 | 4 } | { kind: 'prn' };
 
+/** [route-form-compare] Closed vocabulary, docs/MERGE_SEMANTICS.md section 2a. */
+export type DoseForm =
+  | 'tablet'
+  | 'capsule'
+  | 'inhaler'
+  | 'injection'
+  | 'syrup'
+  | 'oral-solution'
+  | 'oral-suspension'
+  | 'cream'
+  | 'ointment'
+  | 'eye-drops'
+  | 'patch';
+
+/** [route-form-compare] Closed vocabulary, docs/MERGE_SEMANTICS.md section 2a. */
+export type Route =
+  | 'oral'
+  | 'sublingual'
+  | 'inhaled'
+  | 'topical'
+  | 'transdermal'
+  | 'eye'
+  | 'rectal'
+  | 'intravenous'
+  | 'intramuscular'
+  | 'subcutaneous';
+
 export type IssueCode =
   | 'UNMAPPED_DRUG'
   | 'UNPARSED_STRENGTH'
@@ -32,6 +59,10 @@ export interface MedEntry {
   strength: Strength | null;
   frequency: Frequency | null;
   status: Status;
+  /** [route-form-compare] Absent = not stated. Never null, never filled in. */
+  form?: DoseForm;
+  /** [route-form-compare] Absent = not stated. Never null, never filled in. */
+  route?: Route;
   /** Sorted, unique. Derived from the normaliser; never compared. */
   flags: EntryFlag[];
 }
@@ -39,6 +70,8 @@ export interface MedEntry {
 export interface RawItem {
   name: string;
   form?: string;
+  /** [route-form-compare] */
+  route?: string;
   strength?: string;
   frequency?: string;
   status?: string;
@@ -69,7 +102,7 @@ export interface SourceList {
 export interface NormIssue {
   code: IssueCode;
   itemIndex: number;
-  field: 'name' | 'strength' | 'frequency' | 'status';
+  field: 'name' | 'strength' | 'frequency' | 'status' | 'form' | 'route'; // form, route: [route-form-compare]
   text: string;
 }
 
@@ -211,7 +244,7 @@ export interface LogLine {
   resolutionCount: number;
 }
 
-export type DiffField = 'strength' | 'frequency' | 'status';
+export type DiffField = 'strength' | 'frequency' | 'status' | 'form' | 'route'; // form, route: [route-form-compare]
 
 export interface CommitDiff {
   added: DrugKey[];
