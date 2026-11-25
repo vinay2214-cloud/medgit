@@ -8,7 +8,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Ask the human to amend `submission-polish` requirement 1.1, which conflicts with 6.5 here.
   - _Requirements: 6.5, 6.6_
 
-- [ ] 1. Oracle and hand-written fixture
+- [x] 1. Oracle and hand-written fixture
   - Record `python3 docs/reference/reference.py --check` output before the change.
   - Extend `reference.py` exactly as in `docs/reference/ORACLE_PLAN.md`, writing from `docs/MERGE_SEMANTICS.md` only.
   - Write `data/scenarios/route-form.json` by hand from section 8a (do not copy output from the oracle or the app). Extend `scripts/validate-data.mjs` for FORM, ROUTE and `formRoute`; `npm run validate:data` passes.

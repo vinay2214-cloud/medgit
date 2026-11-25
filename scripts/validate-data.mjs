@@ -7,7 +7,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const KINDS = new Set(['OMISSION', 'DOSE', 'FREQUENCY', 'STATUS']);
+const KINDS = new Set(['OMISSION', 'DOSE', 'FREQUENCY', 'STATUS', 'FORM', 'ROUTE']);
+// route-form-compare: vocabulary words from docs/MERGE_SEMANTICS.md section 2a, used to check expected.formRoute
+const FORM_WORDS = new Set(['tablet', 'capsule', 'inhaler', 'injection', 'syrup', 'oral-solution', 'oral-suspension', 'cream', 'ointment', 'eye-drops', 'patch']);
+const ROUTE_WORDS = new Set(['oral', 'sublingual', 'inhaled', 'topical', 'transdermal', 'eye', 'rectal', 'intravenous', 'intramuscular', 'subcutaneous']);
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const problems = [];
 const fail = (file, msg) => problems.push(`${file}: ${msg}`);
@@ -51,7 +54,8 @@ else {
 const SDIR = 'data/scenarios';
 if (!existsSync(SDIR)) fail(SDIR, 'not found');
 else {
-  const files = readdirSync(SDIR).filter((n) => n.endsWith('.json')).sort();
+  // macOS AppleDouble files (._*) appear on non-HFS volumes; they are not scenarios
+  const files = readdirSync(SDIR).filter((n) => n.endsWith('.json') && !n.startsWith('._')).sort();
   if (files.length === 0) fail(SDIR, 'no scenario files');
   for (const n of files) {
     const file = join(SDIR, n).replace(/\\/g, '/');
@@ -79,6 +83,27 @@ else {
     }
     for (const c of sc.expected.clean ?? []) {
       if (!ids.has(c.drugKey) && !String(c.drugKey).startsWith('unmapped:')) fail(file, `clean entry ${c.drugKey} is not in the formulary and not unmapped:`);
+    }
+    // route-form-compare: optional expected.formRoute = { source: { drugKey: "<form>|<route>" } }, null for not stated,
+    // with exactly the sources and drugKeys of expected.normalised
+    if (sc.expected.formRoute !== undefined) {
+      const fr = sc.expected.formRoute;
+      const nm = sc.expected.normalised ?? {};
+      if (!fr || typeof fr !== 'object' || Array.isArray(fr)) fail(file, 'expected.formRoute must be an object');
+      else {
+        const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+        if (!same(Object.keys(fr).sort(), Object.keys(nm).sort())) fail(file, 'expected.formRoute must have the same sources as expected.normalised');
+        for (const [sid, byDrug] of Object.entries(fr)) {
+          if (!byDrug || typeof byDrug !== 'object') { fail(file, `expected.formRoute.${sid} must be an object`); continue; }
+          if (!same(Object.keys(byDrug).sort(), Object.keys(nm[sid] ?? {}).sort())) fail(file, `expected.formRoute.${sid} must have the same drugKeys as expected.normalised.${sid}`);
+          for (const [k, v] of Object.entries(byDrug)) {
+            const m = /^([^|]+)\|([^|]+)$/.exec(typeof v === 'string' ? v : '');
+            if (!m) { fail(file, `expected.formRoute.${sid}.${k} must be "<form>|<route>"`); continue; }
+            if (m[1] !== 'null' && !FORM_WORDS.has(m[1])) fail(file, `expected.formRoute.${sid}.${k} has unknown form "${m[1]}"`);
+            if (m[2] !== 'null' && !ROUTE_WORDS.has(m[2])) fail(file, `expected.formRoute.${sid}.${k} has unknown route "${m[2]}"`);
+          }
+        }
+      }
     }
     for (const step of sc.demoScript ?? []) {
       if (!conflictIds.has(step.conflictId)) fail(file, `demoScript names conflict ${step.conflictId}, which is not in expected.conflicts`);

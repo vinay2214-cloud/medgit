@@ -1,0 +1,136 @@
+{
+  "schema": "medgit.scenario/1",
+  "id": "route-form",
+  "title": "Dosage form and route",
+  "blurb": "Three lists that agree on strength, frequency and status, and differ on dosage form, route and membership.",
+  "patient": {
+    "label": "Sample Patient D",
+    "age": 58,
+    "sex": "F"
+  },
+  "syntheticNotice": "SYNTHETIC DATA. Invented for a software demonstration. Not a real patient. Not for clinical use.",
+  "sources": [
+    {
+      "id": "hospital",
+      "label": "Hospital discharge list",
+      "kind": "prescriber",
+      "asOf": "2026-11-18",
+      "items": [
+        { "name": "Metformin", "form": "tab", "route": "PO", "strength": "500 mg", "frequency": "BD" },
+        { "name": "Atorvastatin", "strength": "20 mg", "frequency": "OD" },
+        { "name": "Prednisolone", "form": "effervescent", "strength": "5 mg", "frequency": "OD" },
+        { "name": "Amoxicillin", "form": "capsule", "strength": "500 mg", "frequency": "TDS" },
+        { "name": "Omeprazole", "route": "oral", "strength": "20 mg", "frequency": "OD" },
+        { "name": "Paracetamol", "form": "tablet", "strength": "500 mg", "frequency": "QDS" },
+        { "name": "Salbutamol inhaler", "form": "inhaler", "route": "inhaled", "strength": "100 mcg", "frequency": "PRN" }
+      ]
+    },
+    {
+      "id": "gp",
+      "label": "GP record",
+      "kind": "prescriber",
+      "asOf": "2026-11-12",
+      "items": [
+        { "name": "Metformin", "form": "tablet", "route": "oral", "strength": "500 mg", "frequency": "twice daily" },
+        { "name": "Atorvastatin", "strength": "20 mg", "frequency": "once daily" },
+        { "name": "Prednisolone", "strength": "5 mg", "frequency": "once daily" },
+        { "name": "Amoxicillin", "form": "tablet", "strength": "500 mg", "frequency": "three times daily" },
+        { "name": "Omeprazole", "strength": "20 mg", "frequency": "once daily" },
+        { "name": "Paracetamol", "form": "syrup", "strength": "500 mg", "frequency": "four times daily" },
+        { "name": "Ventolin", "form": "MDI", "route": "inh", "strength": "100 mcg", "frequency": "as needed" }
+      ]
+    },
+    {
+      "id": "pharmacy",
+      "label": "Pharmacy dispensing history",
+      "kind": "dispenser",
+      "asOf": "2026-11-15",
+      "items": [
+        { "name": "Metformin", "form": "Tabs", "route": "by mouth", "strength": "500 mg", "frequency": "1-0-1" },
+        { "name": "Atorvastatin", "strength": "20 mg", "frequency": "0-0-1" },
+        { "name": "Prednisolone", "strength": "5 mg", "frequency": "1-0-0" },
+        { "name": "Amoxicillin", "strength": "500 mg", "frequency": "1-1-1" },
+        { "name": "Omeprazole", "route": "PO", "strength": "20 mg", "frequency": "1-0-0" },
+        { "name": "Salbutamol inhaler", "form": "inhaler", "route": "oral", "strength": "100 mcg", "frequency": "PRN" }
+      ]
+    }
+  ],
+  "priorCommits": [],
+  "demoScript": [],
+  "expected": {
+    "normalised": {
+      "hospital": {
+        "amoxicillin-cap": "500 mg|3/day|active",
+        "atorvastatin-tab": "20 mg|1/day|active",
+        "metformin-tab": "500 mg|2/day|active",
+        "omeprazole-cap": "20 mg|1/day|active",
+        "paracetamol-tab": "500 mg|4/day|active",
+        "prednisolone-tab": "5 mg|1/day|active",
+        "salbutamol-inhaler": "100 mcg|prn|active"
+      },
+      "gp": {
+        "amoxicillin-cap": "500 mg|3/day|active",
+        "atorvastatin-tab": "20 mg|1/day|active",
+        "metformin-tab": "500 mg|2/day|active",
+        "omeprazole-cap": "20 mg|1/day|active",
+        "paracetamol-tab": "500 mg|4/day|active",
+        "prednisolone-tab": "5 mg|1/day|active",
+        "salbutamol-inhaler": "100 mcg|prn|active"
+      },
+      "pharmacy": {
+        "amoxicillin-cap": "500 mg|3/day|active",
+        "atorvastatin-tab": "20 mg|1/day|active",
+        "metformin-tab": "500 mg|2/day|active",
+        "omeprazole-cap": "20 mg|1/day|active",
+        "prednisolone-tab": "5 mg|1/day|active",
+        "salbutamol-inhaler": "100 mcg|prn|active"
+      }
+    },
+    "formRoute": {
+      "hospital": {
+        "amoxicillin-cap": "capsule|null",
+        "atorvastatin-tab": "null|null",
+        "metformin-tab": "tablet|oral",
+        "omeprazole-cap": "null|oral",
+        "paracetamol-tab": "tablet|null",
+        "prednisolone-tab": "null|null",
+        "salbutamol-inhaler": "inhaler|inhaled"
+      },
+      "gp": {
+        "amoxicillin-cap": "tablet|null",
+        "atorvastatin-tab": "null|null",
+        "metformin-tab": "tablet|oral",
+        "omeprazole-cap": "null|null",
+        "paracetamol-tab": "syrup|null",
+        "prednisolone-tab": "null|null",
+        "salbutamol-inhaler": "inhaler|inhaled"
+      },
+      "pharmacy": {
+        "amoxicillin-cap": "null|null",
+        "atorvastatin-tab": "null|null",
+        "metformin-tab": "tablet|oral",
+        "omeprazole-cap": "null|oral",
+        "prednisolone-tab": "null|null",
+        "salbutamol-inhaler": "inhaler|oral"
+      }
+    },
+    "issues": {
+      "hospital": ["UNPARSED_FORM"],
+      "gp": ["FORM_NOT_IN_FORMULARY"],
+      "pharmacy": ["ROUTE_NOT_IN_FORMULARY"]
+    },
+    "clean": [
+      { "drugKey": "atorvastatin-tab", "agreedBy": ["gp", "hospital", "pharmacy"], "changeVsBase": null },
+      { "drugKey": "metformin-tab", "agreedBy": ["gp", "hospital", "pharmacy"], "changeVsBase": null },
+      { "drugKey": "prednisolone-tab", "agreedBy": ["gp", "hospital", "pharmacy"], "changeVsBase": null }
+    ],
+    "conflicts": [
+      { "id": "amoxicillin-cap::FORM", "kind": "FORM", "claims": { "gp": "tablet", "hospital": "capsule", "pharmacy": "null" } },
+      { "id": "omeprazole-cap::ROUTE", "kind": "ROUTE", "claims": { "gp": "null", "hospital": "oral", "pharmacy": "oral" } },
+      { "id": "paracetamol-tab::OMISSION", "kind": "OMISSION", "claims": { "gp": "500 mg|4/day|active", "hospital": "500 mg|4/day|active", "pharmacy": null } },
+      { "id": "paracetamol-tab::FORM", "kind": "FORM", "claims": { "gp": "syrup", "hospital": "tablet" } },
+      { "id": "salbutamol-inhaler::ROUTE", "kind": "ROUTE", "claims": { "gp": "inhaled", "hospital": "inhaled", "pharmacy": "oral" } }
+    ],
+    "removedVsBase": []
+  }
+}
