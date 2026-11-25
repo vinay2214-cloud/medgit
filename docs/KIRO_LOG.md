@@ -108,6 +108,18 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
   - (5) tick the task (done).
 - Hooks: no block. For `core-checks`, `traceability` (post-save on the new tests and the scratch file) and `ui-no-hex`, no output was observed, so not confirmed.
 
+### Contract amendment: unreadable non-Latin form and route text; kindConflict copy
+- Why: the safety-reviewer found in task 4 that a form or route written in non-Latin script was read as blank (no value, no issue), and that non-Latin or accented letters were read around ("не tablet" read as tablet).
+- How: the human wrote four blocks (file, place, old text, new text) in `docs/reference/proposed/amendments.md` and turned on the protected-file override for one session. The Kiro agent applied them word for word. Each old text occurred exactly once. A script applied the blocks to the files at `24286c9` and the results were byte-identical to the edited files.
+- `.kiro/specs/route-form-compare/requirements.md`: "Foreign character" added to the terms line; requirement 1, criteria 2, 3 and 4 replaced as one block; criterion 8 replaced.
+- `docs/MERGE_SEMANTICS.md` section 2a: the "How they are read" paragraph and the outcome table replaced (first row that fits decides; a foreign character gives `UNPARSED_FORM` / `UNPARSED_ROUTE`). The `FORM_NOT_IN_FORMULARY` row is unchanged.
+- `docs/UX_SPEC.md`: `kindConflict.OMISSION`, `DOSE`, `FREQUENCY` and `STATUS` added to section 8 after `kind.STATUS`; `kindConflict.FORM` and `kindConflict.ROUTE` added to section 8.1 after `kind.ROUTE`.
+- `src/ui/copy.ts`: `FORM: 'Form conflict'` and `ROUTE: 'Route conflict'` added to `copy.kindConflict`, typed `Record<ConflictKind | 'FORM' | 'ROUTE', string>` like `copy.kind`. The copy-deck test (review-ui 16.2) parses all six `kindConflict.*` rows. A scratch edit of one character (`Route conflicx`) made it fail with `kindConflict.ROUTE: "Route conflict" -> "Route conflicx"`; it passed again after the edit was reverted.
+- No reader code changed. `parseForm` and `parseRoute` do not follow the amended 1.2 to 1.4 yet; that fix is separate work.
+- `docs/reference/proposed/amendments.md` deleted.
+- Checks: typecheck, lint, test (508 of 508), test:props (27 of 27), `--check` (all ok), validate:data, check-traceability `--strict`, check-compliance, e2e (101 of 101).
+- Hooks: no block and no hook output observed for any edit in this session, including the edits to protected files under the override.
+
 ## Decisions taken without changing the contract (flagged for the human)
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.
 - Chart columns and marker groups use sorted source ids (gp, hospital, patient, pharmacy), as review-ui 4.1 says ("id order"). The UX spec's examples list hospital first.

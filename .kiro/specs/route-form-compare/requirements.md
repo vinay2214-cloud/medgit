@@ -5,7 +5,7 @@ Add dosage form and route to what MedGit compares. Today a list that says "Amoxi
 
 Read first: `.kiro/steering/clinical-safety.md`, `docs/MERGE_SEMANTICS.md` (sections 2, 2a, 3, 4, 5, 7, 8a and 10; text marked **[route-form-compare]** is this spec's contract), `docs/reference/ORACLE_PLAN.md`, `.kiro/specs/formulary-normaliser/requirements.md`, `.kiro/specs/merge-engine/requirements.md`.
 
-Terms: **vocabulary word** is one of the `DoseForm` or `Route` words in `docs/MERGE_SEMANTICS.md` section 2a. **Accepted text** is a text listed for a word in those tables. **Not stated** means the entry has no `form` (or no `route`) property. **Form-route summary** is `"<form>|<route>"` with `null` for not stated. **Legacy entry** is an entry that states neither form nor route.
+Terms: **vocabulary word** is one of the `DoseForm` or `Route` words in `docs/MERGE_SEMANTICS.md` section 2a. **Accepted text** is a text listed for a word in those tables. **Foreign character** is a character in Unicode general category L (letter), M (mark) or N (number) other than a to z, A to Z and 0 to 9, for example `é`, `Р`, `錠` or `２`. **Not stated** means the entry has no `form` (or no `route`) property. **Form-route summary** is `"<form>|<route>"` with `null` for not stated. **Legacy entry** is an entry that states neither form nor route.
 
 Every criterion is checked by a golden test or a fast-check property; `design.md` names which.
 
@@ -18,13 +18,13 @@ Cross-spec note: `submission-polish` 1.1 says the limits note states that route 
 
 #### Acceptance Criteria
 1. THE normaliser SHALL read an entry's form only from the raw item's `form` field and its route only from the raw item's `route` field, and SHALL NOT read them from the name, from the formulary, from another source or from a default.
-2. WHEN the normalised text of the raw `form` (or `route`) field exactly equals an accepted text, THE entry SHALL have that accepted text's vocabulary word as its `form` (or `route`).
-3. IF the raw `form` (or `route`) field is absent or blank after normalisation, THEN THE entry SHALL have no `form` (or `route`) property and SHALL get no issue for that field.
-4. IF the raw `form` (or `route`) field is present, not blank, and matches no accepted text, THEN THE entry SHALL have no `form` (or `route`) property and SHALL carry the issue `UNPARSED_FORM` (or `UNPARSED_ROUTE`), recorded with the item index, the field name and the raw text.
+2. WHEN the raw `form` (or `route`) field contains no foreign character and its normalised text exactly equals an accepted text, THE entry SHALL have that accepted text's vocabulary word as its `form` (or `route`).
+3. IF the raw `form` (or `route`) field is absent, or contains no letter, mark or number of any script (only whitespace, punctuation and symbols), THEN THE entry SHALL have no `form` (or `route`) property and SHALL get no issue for that field.
+4. IF the raw `form` (or `route`) field contains a foreign character, or is present, not blank and matches no accepted text, THEN THE entry SHALL have no `form` (or `route`) property and SHALL carry the issue `UNPARSED_FORM` (or `UNPARSED_ROUTE`), recorded with the item index, the field name and the raw text.
 5. WHEN the drug is mapped and a form (or route) was read and it differs from the formulary item's `form` (or `route`), THE entry SHALL keep the value read and SHALL carry the issue `FORM_NOT_IN_FORMULARY` (or `ROUTE_NOT_IN_FORMULARY`).
 6. THE issues `UNPARSED_FORM`, `UNPARSED_ROUTE`, `FORM_NOT_IN_FORMULARY` and `ROUTE_NOT_IN_FORMULARY` SHALL be non-blocking: they SHALL appear in the entry's `flags` and SHALL NOT make a source list invalid.
 7. THE raw `route` field SHALL NOT change the drugKey, strength, frequency or status of an entry.
-8. FOR ALL vocabulary words and FOR ALL accepted texts, reading the text with any change of letter case and any run of separators between its tokens SHALL give the vocabulary word of that accepted text.
+8. FOR ALL vocabulary words and FOR ALL accepted texts, reading the text with any change of letter case and any run of separators (characters that are not letters, marks or numbers) between and around its tokens SHALL give the vocabulary word of that accepted text.
 9. THE readers SHALL NOT throw for any string, including empty, very long and non-Latin strings.
 
 ### Requirement 2: Value strings and storage

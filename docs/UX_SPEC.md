@@ -163,6 +163,10 @@ Voice: plain, active, sentence case, no jokes, no apologies, no clinical advice.
 | kind.DOSE | Dose |
 | kind.FREQUENCY | Frequency |
 | kind.STATUS | Status |
+| kindConflict.OMISSION | Not on every list |
+| kindConflict.DOSE | Dose conflict |
+| kindConflict.FREQUENCY | Frequency conflict |
+| kindConflict.STATUS | Status conflict |
 | state.open | To decide |
 | state.escalated | With pharmacist |
 | state.resolved | Decided |
@@ -222,6 +226,8 @@ Normaliser issues text (messy scenario): "Could not recognise '{name}'. It is ke
 |---|---|
 | kind.FORM | Form |
 | kind.ROUTE | Route |
+| kindConflict.FORM | Form conflict |
+| kindConflict.ROUTE | Route conflict |
 | cell.notStated | Not stated |
 | issue.UNPARSED_FORM | The form could not be read. It is shown as not stated. |
 | issue.UNPARSED_ROUTE | The route could not be read. It is shown as not stated. |

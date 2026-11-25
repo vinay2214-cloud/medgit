@@ -43,7 +43,7 @@ export const copy = {
   chart: { label: 'Medication chart', medicine: 'Medicine', status: 'Status', asOf: (d: string) => `as of ${d}` },
   row: { agreed: 'Agreed by all', notListed: 'Not listed', left: 'Left off the list' },
   kind: { OMISSION: 'Not on every list', DOSE: 'Dose', FREQUENCY: 'Frequency', STATUS: 'Status', FORM: 'Form', ROUTE: 'Route' } satisfies Record<ConflictKind | 'FORM' | 'ROUTE', string>,
-  kindConflict: { OMISSION: 'Not on every list', DOSE: 'Dose conflict', FREQUENCY: 'Frequency conflict', STATUS: 'Status conflict' } satisfies Record<ConflictKind, string>,
+  kindConflict: { OMISSION: 'Not on every list', DOSE: 'Dose conflict', FREQUENCY: 'Frequency conflict', STATUS: 'Status conflict', FORM: 'Form conflict', ROUTE: 'Route conflict' } satisfies Record<ConflictKind | 'FORM' | 'ROUTE', string>,
   state: { open: 'To decide', escalated: 'With pharmacist', resolved: 'Decided', superseded: 'Left off the list', agreed: 'Agreed by all' },
   strip: {
     decision: 'Decision',

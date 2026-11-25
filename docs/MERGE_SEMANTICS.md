@@ -115,12 +115,13 @@ Field values are compared structurally. `displayName`, `flags` and notes are nev
 
 **Where they are read from.** `form` is read only from `RawItem.form`, and `route` only from `RawItem.route`. They are never read from the name, never taken from the formulary, never copied from another source and never given a default. (The raw `form` text still takes part in drug mapping as before; that is unchanged.)
 
-**How they are read.** Apply `norm()` (lower-case, runs of characters other than a to z and 0 to 9 become one space, trim) to the whole text, then look the result up in the tables below as an exact match. No partial match, no fuzzy match, no reading of words inside longer text.
+**How they are read.** A *foreign character* is a character in Unicode general category L (letter), M (mark) or N (number) other than a to z, A to Z and 0 to 9, for example `é`, `Р`, `錠` or `２`. It is checked on the raw text, before any case change. A text that contains one is unreadable: it is never read around, so "не tablet" is not read as tablet. Otherwise apply `norm()` (lower-case, runs of characters other than a to z and 0 to 9 become one space, trim) to the whole text, then look the result up in the tables below as an exact match. No partial match, no fuzzy match, no reading of words inside longer text. The first row below that fits decides.
 
-| Outcome | `form` / `route` on the entry | Issue |
+| Outcome (first row that fits) | `form` / `route` on the entry | Issue |
 |---|---|---|
-| field absent, or blank after `norm()` | absent | none |
-| text matches a row below | that vocabulary word | none |
+| field absent, or text with no letter, mark or number at all (only whitespace, punctuation and symbols) | absent | none |
+| text contains a foreign character | absent | `UNPARSED_FORM` / `UNPARSED_ROUTE` |
+| text matches a row below after `norm()` | that vocabulary word | none |
 | text present but matches no row | absent | `UNPARSED_FORM` / `UNPARSED_ROUTE` |
 | drug mapped, value read, and it differs from the formulary item's `form` / `route` | keep the value read | `FORM_NOT_IN_FORMULARY` / `ROUTE_NOT_IN_FORMULARY` |
 
