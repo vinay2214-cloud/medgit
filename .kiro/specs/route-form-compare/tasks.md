@@ -24,7 +24,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Note (human decision, 25 Nov 2026): this task adds only the types that compile on their own: `DoseForm`, `Route`, `MedEntry.form?` and `route?`, `RawItem.route?`, `NormIssue['field']` and `DiffField`. "The error unions" means the issue-code union; `errors.ts` does not change. Three widenings are deferred, each to the task that first produces it, with its golden tests: the `IssueCode` widening moves to task 5; the `ConflictKind` widening (with `KIND_ORDER` FORM 4, ROUTE 5, and the guard-free `fieldOfKind` changes) moves to task 6; the custom `Decision` value widening moves to task 7.
   - _Requirements: 2.3_
 
-- [ ] 4. Form and route readers
+- [x] 4. Form and route readers
   - `src/core/normalise/form.ts` and `route.ts` with `FORM_TEXTS`, `ROUTE_TEXTS`, readers and formatters; load-time duplicate check.
   - Table tests for every accepted text, blank, absent, unreadable, very long and non-Latin input.
   - _Requirements: 1.2, 1.3, 1.4, 1.8, 1.9, 2.2_

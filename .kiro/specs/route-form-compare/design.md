@@ -6,6 +6,7 @@ Two new readers in the normaliser, two new conflict kinds in the merge, and smal
 Order of work: oracle and fixture, legacy case-file fixture, types, readers, merge, decisions, history and interop, interface. Hero, clean and messy goldens must pass after every task; if one fails, the change is wrong, not the golden.
 
 ## Types (`src/core/types.ts`)
+Order of work: the `IssueCode`, `ConflictKind` and custom `Decision` widenings land in tasks 5, 6 and 7; see the note under task 3 in tasks.md.
 Exactly as in `docs/MERGE_SEMANTICS.md` section 2: `DoseForm`, `Route`, the four new `IssueCode`s, `MedEntry.form?` and `MedEntry.route?`, `RawItem.route?`, `ConflictKind` with `FORM` and `ROUTE`, the wider `custom` value, and the wider `CommitDiff.changed.field`.
 
 Use `exactOptionalPropertyTypes`-style discipline even if the compiler flag is off: never write `form: undefined` into an object; build objects with a conditional spread (`...(form ? { form } : {})`) so the key is truly absent. `canonical.ts` already omits `undefined`, but an absent key is the contract (requirement 2.3), and `JSON.stringify` of a case file must not print it either.

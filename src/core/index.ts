@@ -6,7 +6,7 @@
 export * from './types';
 export * from './errors';
 export { fixedClock, type Clock } from './clock';
-export { norm, tokens, compareCodeUnits } from './text';
+export { norm, tokens, compareCodeUnits, vocabularyIndex } from './text';
 export { loadFormulary } from './formulary';
 export {
   normaliseItem,
@@ -23,6 +23,12 @@ export {
   FREQUENCY_SYNONYMS,
   STATUS_SYNONYMS,
   ISSUE_CODES,
+  parseForm,
+  formatForm,
+  FORM_TEXTS,
+  parseRoute,
+  formatRoute,
+  ROUTE_TEXTS,
 } from './normalise/index';
 export {
   mergeSources,

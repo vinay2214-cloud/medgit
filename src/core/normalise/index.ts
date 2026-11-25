@@ -25,6 +25,8 @@ export { mapDrug } from './mapDrug';
 export { parseStrength, formatStrength, round6 } from './strength';
 export { parseFrequency, formatFrequency, FREQUENCY_SYNONYMS } from './frequency';
 export { parseStatus, STATUS_SYNONYMS } from './status';
+export { parseForm, formatForm, FORM_TEXTS } from './form';
+export { parseRoute, formatRoute, ROUTE_TEXTS } from './route';
 
 function str(v: unknown): string | undefined {
   return typeof v === 'string' ? v : undefined;
