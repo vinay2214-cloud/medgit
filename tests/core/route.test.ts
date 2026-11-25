@@ -27,6 +27,8 @@ function variants(text: string): string[] {
     t.join('.').toUpperCase(),
     `  (${t.join('/')}).  `,
     `\t${t.join('\n')}\t`,
+    // non-ASCII separators (categories Pd, Po, So): not letters, marks or numbers (amended 1.8)
+    `\u{1F48A}${t.join(' \u2014 ')}\u00B7`,
   ];
 }
 
@@ -82,15 +84,29 @@ describe('route-form-compare: route reader', () => {
     expect(parseRoute('oral '.repeat(50_000))).toEqual({ issue: 'UNPARSED_ROUTE' });
   });
 
-  // Validates: route-form-compare 1.9, 1.3, 1.4
-  it('does not throw for non-Latin input; norm() keeps only a-z and 0-9, so the result follows what is left', () => {
-    expect(parseRoute('перорально')).toEqual({});
-    expect(parseRoute('経口')).toEqual({});
-    // an accented letter splits the word: "oràl" leaves "or l" (unreadable); a trailing one is a separator
-    expect(parseRoute('oràl')).toEqual({ issue: 'UNPARSED_ROUTE' });
-    expect(parseRoute('oralé')).toEqual({ route: 'oral' });
-    expect(parseRoute('経口 oral')).toEqual({ route: 'oral' });
+  // Validates: route-form-compare 1.4, 1.9
+  it.each([
+    ['перорально'],
+    ['経口'],
+    ['経口 oral'],
+    ['oralé'],
+    ['oràl'],
+    ['\u0420\u041E'], // Cyrillic РО, looks like Latin PO
+    ['\u041F\u041E'], // Cyrillic ПО
+    ['\uFF30\uFF2F'], // fullwidth ＰＯ
+  ])('a raw route %j with a foreign character is unreadable: no route and UNPARSED_ROUTE', (text) => {
+    const r = parseRoute(text);
+    expect(r).toEqual({ issue: 'UNPARSED_ROUTE' });
+    expect('route' in r).toBe(false);
+  });
+
+  // Validates: route-form-compare 1.9
+  it('a lone surrogate does not throw', () => {
+    expect(() => parseRoute('\uDFFF')).not.toThrow();
     expect(() => parseRoute('\uDFFFpo\u0000')).not.toThrow();
+    // A lone surrogate is category Cs, not L, M or N, so by contract it is a separator.
+    expect(parseRoute('\uDFFF')).toEqual({});
+    expect(parseRoute('\uDFFFpo\u0000')).toEqual({ route: 'oral' });
   });
 
   // Validates: route-form-compare 2.2

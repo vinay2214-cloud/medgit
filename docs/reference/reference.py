@@ -13,7 +13,7 @@ questions:
 
 Rules here and in docs/MERGE_SEMANTICS.md must agree. If they do not, stop and ask the human.
 """
-import json, re, sys, os
+import json, re, sys, os, unicodedata
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 F = json.load(open(os.path.join(ROOT, "data", "formulary.json")))["items"]
@@ -133,8 +133,18 @@ ROUTES = {
 }
 
 def _parse_word(text, table, issue):
-    """Whole-text match after norm(). Absent or blank: (None, None). Match: (word, None). Else: (None, issue)."""
+    """Section 2a, first row that fits. Absent, or no letter, mark or number at all: (None, None).
+    A foreign character in the raw text: (None, issue). Whole-text match after norm(): (word, None).
+    Else: (None, issue)."""
     if text is None: return None, None
+    # Foreign character: Unicode category L, M or N other than ASCII a-z, A-Z, 0-9, checked on the raw
+    # text before any case change. A text with one is unreadable and never read around ("не tablet").
+    # Such a text is never blank, so checking it before the blank test below gives the same result.
+    # Note: Python's unicodedata and Node's regex \p{...} each follow their own Unicode version, so they
+    # may differ on very recent characters (for example a letter added after Python's Unicode version).
+    if any(unicodedata.category(c)[0] in "LMN" and not ("a" <= c <= "z" or "A" <= c <= "Z" or "0" <= c <= "9")
+           for c in text):
+        return None, issue
     t = norm(text)
     if t == "": return None, None
     for word, texts in table.items():
@@ -270,6 +280,7 @@ def build(sc):
 # one, two absent values are equal. Added because the route-form fixture has no medicine whose only form
 # disagreement is stated against not stated (ORACLE_PLAN mutation (a) survived the fixture alone).
 _AMOX = {"name": "Amoxicillin", "strength": "500 mg", "frequency": "TDS"}
+_MET = {"name": "Metformin", "strength": "500 mg", "frequency": "BD"}
 SELF_TESTS = [
     ("form stated vs not stated",
      {"gp": [dict(_AMOX, form="capsule")], "hospital": [dict(_AMOX)]},
@@ -283,6 +294,28 @@ SELF_TESTS = [
     ("route not stated in both",
      {"gp": [dict(_AMOX)], "hospital": [dict(_AMOX)]},
      ["amoxicillin-cap"], []),
+    # Amended section 2a: a foreign character makes the text unreadable, so "не tablet" is not read as
+    # tablet; gp is not stated and the disagreement with hospital's tablet stays visible.
+    ("foreign character: gp 'не tablet' vs hospital 'tablet'",
+     {"gp": [dict(_MET, form="не tablet")], "hospital": [dict(_MET, form="tablet")]},
+     [], [dict(id="metformin-tab::FORM", kind="FORM", claims={"gp": "null", "hospital": "tablet"})]),
+]
+
+# [route-form-compare] Reader cases typed by hand from the amended section 2a outcome table:
+# (reader, raw text, expected word, expected issue).
+READER_TESTS = [
+    ("form", "таблетка", None, "UNPARSED_FORM"),
+    ("form", "не tablet", None, "UNPARSED_FORM"),
+    ("route", "oralé", None, "UNPARSED_ROUTE"),
+    ("route", "\u0420\u041e", None, "UNPARSED_ROUTE"),  # Cyrillic РО
+    ("route", "\u041f\u041e", None, "UNPARSED_ROUTE"),  # Cyrillic ПО
+    ("form", "\u2014", None, None),                      # em dash: blank
+    ("route", "\u2014", None, None),
+    ("form", "\U0001F48A", None, None),                  # pill emoji: blank
+    ("route", "\U0001F48A", None, None),
+    ("form", "tablet\u0301", None, "UNPARSED_FORM"),     # combining acute accent (category Mn)
+    ("form", "  TABS. ", "tablet", None),                # ASCII separators and case still read
+    ("form", "\ud800tab\x00", "tablet", None),           # lone surrogate (Cs) is a separator by contract
 ]
 
 def self_test():
@@ -293,7 +326,12 @@ def self_test():
         if [c["drugKey"] for c in clean_] != want_clean or conf != want_conflicts:
             bad += 1
             print("MISMATCH self-test", repr(name))
-    print("ok  " if not bad else "....", "self-test", len(SELF_TESTS), "cases")
+    for reader, text, want_word, want_issue in READER_TESTS:
+        got = (parse_form if reader == "form" else parse_route)(text)
+        if got != (want_word, want_issue):
+            bad += 1
+            print("MISMATCH self-test", reader, ascii(text), "got", got)
+    print("ok  " if not bad else "....", "self-test", len(SELF_TESTS) + len(READER_TESTS), "cases")
     return bad
 
 def check():

@@ -6,7 +6,7 @@
 export * from './types';
 export * from './errors';
 export { fixedClock, type Clock } from './clock';
-export { norm, tokens, compareCodeUnits, vocabularyIndex } from './text';
+export { norm, tokens, compareCodeUnits, vocabularyIndex, hasForeignChar } from './text';
 export { loadFormulary } from './formulary';
 export {
   normaliseItem,

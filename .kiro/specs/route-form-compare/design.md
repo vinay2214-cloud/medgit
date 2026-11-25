@@ -18,7 +18,7 @@ src/core/normalise/form.ts    FORM_TEXTS: Readonly<Record<DoseForm, readonly str
 src/core/normalise/route.ts   ROUTE_TEXTS: Readonly<Record<Route, readonly string[]>>, parseRoute(text), formatRoute(route)
 ```
 `parseForm(text: string | undefined): { form?: DoseForm; issue?: 'UNPARSED_FORM' }`:
-`t = norm(text ?? '')`; `t === ''` returns `{}`; a word whose list contains `t` returns `{ form: word }`; else `{ issue: 'UNPARSED_FORM' }`. Build a `Map<string, DoseForm>` once at module load and check at load that no accepted text appears under two words (throw: programmer error). `parseRoute` is the same.
+`text === undefined` returns `{}`. Then the foreign-character check on the raw text, before `norm()` or any case change: if the text contains a character in Unicode general category L, M or N other than ASCII a-z, A-Z and 0-9 (`hasForeignChar` in `text.ts`, a `u`-flag regex with Unicode property escapes; a lone surrogate is category Cs, never matches and never throws), return `{ issue: 'UNPARSED_FORM' }`; the text is never read around, so "не tablet" is not tablet. Otherwise `t = norm(text)` (unchanged); `t === ''` (no letter, mark or number of any script: only whitespace, punctuation and symbols) returns `{}`; a word whose list contains `t` returns `{ form: word }`; else `{ issue: 'UNPARSED_FORM' }`. Build a `Map<string, DoseForm>` once at module load and check at load that no accepted text appears under two words (throw: programmer error). `parseRoute` is the same.
 
 `normaliseItem` changes, after mapping and strength:
 - `form` from `parseForm(raw.form)`, `route` from `parseRoute(raw.route)`. Do not pass `raw.route` to `mapDrug` (requirement 1.7). `raw.form` still goes to `mapDrug` as before.

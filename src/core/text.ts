@@ -8,6 +8,22 @@ export function norm(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
+/**
+ * A foreign character is one in Unicode general category L (letter), M (mark) or N (number) other than
+ * ASCII a-z, A-Z and 0-9 (docs/MERGE_SEMANTICS.md section 2a). No `g` flag, so `test` keeps no state.
+ * With the `u` flag a lone surrogate is a code point of category Cs: it never matches and never throws.
+ */
+const FOREIGN_CHAR = /(?![A-Za-z0-9])[\p{L}\p{M}\p{N}]/u;
+
+/**
+ * True when the raw text contains a foreign character. Check the raw text, before any case change:
+ * toLowerCase() can turn a foreign letter into ASCII (KELVIN SIGN U+212A becomes "k").
+ * Validates: route-form-compare 1.2, 1.4.
+ */
+export function hasForeignChar(s: string): boolean {
+  return FOREIGN_CHAR.test(s);
+}
+
 /** Tokens of the normalised text; never contains empty strings. */
 export function tokens(s: string): string[] {
   const n = norm(s);

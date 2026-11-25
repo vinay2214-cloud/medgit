@@ -12,7 +12,7 @@ The golden fixture `data/scenarios/route-form.json` must be written by hand from
 
 ## Changes, in order
 1. **Vocabularies.** Add `FORMS` and `ROUTES`: dicts from vocabulary word to the set of accepted texts after `norm()`, exactly as in section 2a.
-2. **Readers.** Add `parse_form(text)` and `parse_route(text)`. `None` or blank after `norm()` returns `(None, None)`. A match returns `(word, None)`. Anything else returns `(None, "UNPARSED_FORM")` or `(None, "UNPARSED_ROUTE")`. Whole-text match only.
+2. **Readers.** Add `parse_form(text)` and `parse_route(text)`. `None` returns `(None, None)`. Then, on the raw text before any case change, if any character has `unicodedata.category(c)[0]` in `"LMN"` and is not ASCII a-z, A-Z or 0-9 (a foreign character), return `(None, "UNPARSED_FORM")` or `(None, "UNPARSED_ROUTE")`; never read around it. Python and Node follow their own Unicode versions and may differ on very recent characters. Otherwise blank after `norm()` (no letter, mark or number at all) returns `(None, None)`. A match returns `(word, None)`. Anything else returns `(None, "UNPARSED_FORM")` or `(None, "UNPARSED_ROUTE")`. Whole-text match only.
 3. **Formulary check.** In `normalise_item`, after mapping: if the drug is mapped and a form was read and it differs from `BYID[id]["form"]`, add `FORM_NOT_IN_FORMULARY`; the same for route with `ROUTE_NOT_IN_FORMULARY`. Keep the value read.
 4. **Entry shape.** Add `form` and `route` to the entry dict, `None` when absent. Read them only from `raw.get("form")` and `raw.get("route")`. Do not change `map_drug`.
 5. **Value strings.** Keep `summary(e)` as three parts so every existing `expected.normalised` string is unchanged. Add `fr_summary(e)` returning `"<form>|<route>"` with `null` for `None`.
