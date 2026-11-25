@@ -86,9 +86,13 @@ Group the subject keys of all files by type. If any type has more than one disti
 | fhirImport.reconcile | Reconcile these lists |
 | fhirImport.patientLabel | Imported patient |
 | problem.NOT_JSON | File {n} is not a JSON file. |
+| problem.NOT_OBJECT | File {n} is not a FHIR bundle. Choose a JSON file that contains one. |
 | problem.NOT_BUNDLE | File {n} is not a FHIR bundle. Its resource type is {value}. |
+| problem.NO_ENTRY_ARRAY | File {n} has no list of medicines. A FHIR bundle needs an entry list. |
+| problem.TOO_MANY_ENTRIES | File {n} has too many entries. Load a smaller file. |
 | problem.NO_MEDICATION_STATEMENTS | File {n} has no medication statements. |
 | problem.NO_MEDICINE_NAME | File {n}, statement {s}: the medicine has no name MedGit can read. Add a name and import again. |
+| problem.SEVERAL_PATIENTS_IN_FILE | File {n} names more than one patient. Load one patient's medicines at a time. |
 | problem.DIFFERENT_PATIENTS | Files {list} are for different patients. Choose files for one patient. |
 | notice.SKIPPED_RESOURCE | Entry {e} is a {value}, not a medication statement. It was skipped. |
 | notice.DOSE_AMOUNT_NOT_READ | Statement {s}: a dose amount is given. MedGit does not read it as a strength. |
@@ -101,7 +105,7 @@ Group the subject keys of all files by type. If any type has more than one disti
 | notice.TIMESTAMP_MISSING | File {n} has no date. The list date is shown as not stated. |
 | notice.NO_SYNTHETIC_TAG | File {n} is not tagged as synthetic data. |
 | notice.PATIENT_NOT_CONFIRMED | MedGit could not confirm that files {list} are for the same patient. |
-(The remaining problem codes follow the same pattern; final wording is set in the copy deck.)
+`TOO_LARGE` has no `problem.` row: the code maps it to `fhirImport.tooLarge`.
 
 ## Fixtures (`data/fhir/`, all synthetic and tagged)
 - `hospital.json`, `gp.json`, `pharmacy.json`: hand-written bundles for "Sample Patient E" covering: coded and uncoded medicines, a `medicationReference` to a bundle `Medication` and one to a `contained` one, a missing strength, a `doseAndRate`, two dosages, `asNeededBoolean` with timing, statuses `completed` and `entered-in-error`, a missing status, a `Patient` resource to skip, a route given only as a coding, a missing timestamp in one file.

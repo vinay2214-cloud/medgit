@@ -227,8 +227,28 @@ Normaliser issues text (messy scenario): "Could not recognise '{name}'. It is ke
 | issue.UNPARSED_ROUTE | The route could not be read. It is shown as not stated. |
 | issue.FORM_NOT_IN_FORMULARY | This list gives a different form from the formulary entry. The list's form is kept. |
 | issue.ROUTE_NOT_IN_FORMULARY | This list gives a different route from the formulary entry. The list's route is kept. |
-| notice.limits | Compares strength, frequency, status, dosage form and route as each list writes them. Form and route are not read from medicine names. |
-| form.<word>, route.<word> | Plain labels, for example "Tablet", "Oral solution", "Eye drops", "By mouth (oral)", "Under the tongue (sublingual)". |
+| notice.limits | Compares strength, frequency, status, dosage form and route, as written in each list. Form and route are not read from medicine names. Nothing else is checked. |
+| form.tablet | Tablet |
+| form.capsule | Capsule |
+| form.inhaler | Inhaler |
+| form.injection | Injection |
+| form.syrup | Syrup |
+| form.oral-solution | Oral solution |
+| form.oral-suspension | Oral suspension |
+| form.cream | Cream |
+| form.ointment | Ointment |
+| form.eye-drops | Eye drops |
+| form.patch | Patch |
+| route.oral | Oral |
+| route.sublingual | Sublingual |
+| route.inhaled | Inhaled |
+| route.topical | Topical |
+| route.transdermal | Transdermal |
+| route.eye | Eye |
+| route.rectal | Rectal |
+| route.intravenous | Intravenous |
+| route.intramuscular | Intramuscular |
+| route.subcutaneous | Subcutaneous |
 
 ### 8.2 FHIR import (fhir-import)
 
@@ -243,9 +263,13 @@ Normaliser issues text (messy scenario): "Could not recognise '{name}'. It is ke
 | fhirImport.reconcile | Reconcile these lists |
 | fhirImport.patientLabel | Imported patient |
 | problem.NOT_JSON | File {n} is not a JSON file. |
+| problem.NOT_OBJECT | File {n} is not a FHIR bundle. Choose a JSON file that contains one. |
 | problem.NOT_BUNDLE | File {n} is not a FHIR bundle. Its resource type is {value}. |
+| problem.NO_ENTRY_ARRAY | File {n} has no list of medicines. A FHIR bundle needs an entry list. |
+| problem.TOO_MANY_ENTRIES | File {n} has too many entries. Load a smaller file. |
 | problem.NO_MEDICATION_STATEMENTS | File {n} has no medication statements. |
 | problem.NO_MEDICINE_NAME | File {n}, statement {s}: the medicine has no name MedGit can read. Add a name and import again. |
+| problem.SEVERAL_PATIENTS_IN_FILE | File {n} names more than one patient. Load one patient's medicines at a time. |
 | problem.DIFFERENT_PATIENTS | Files {list} are for different patients. Choose files for one patient. |
 | notice.SKIPPED_RESOURCE | Entry {e} is a {value}, not a medication statement. It was skipped. |
 | notice.DOSE_AMOUNT_NOT_READ | Statement {s}: a dose amount is given. MedGit does not read it as a strength. |

@@ -61,8 +61,28 @@ In `merge.ts` add `equalWord(a?: string, b?: string) = a === b` (both undefined 
 | issue.UNPARSED_ROUTE | The route could not be read. It is shown as not stated. |
 | issue.FORM_NOT_IN_FORMULARY | This list gives a different form from the formulary entry. The list's form is kept. |
 | issue.ROUTE_NOT_IN_FORMULARY | This list gives a different route from the formulary entry. The list's route is kept. |
-| notice.limits | Compares strength, frequency, status, dosage form and route as each list writes them. Form and route are not read from medicine names. |
-| form.<word>, route.<word> | Plain labels, for example "Tablet", "Oral solution", "Eye drops", "By mouth (oral)", "Under the tongue (sublingual)". |
+| notice.limits | Compares strength, frequency, status, dosage form and route, as written in each list. Form and route are not read from medicine names. Nothing else is checked. |
+| form.tablet | Tablet |
+| form.capsule | Capsule |
+| form.inhaler | Inhaler |
+| form.injection | Injection |
+| form.syrup | Syrup |
+| form.oral-solution | Oral solution |
+| form.oral-suspension | Oral suspension |
+| form.cream | Cream |
+| form.ointment | Ointment |
+| form.eye-drops | Eye drops |
+| form.patch | Patch |
+| route.oral | Oral |
+| route.sublingual | Sublingual |
+| route.inhaled | Inhaled |
+| route.topical | Topical |
+| route.transdermal | Transdermal |
+| route.eye | Eye |
+| route.rectal | Rectal |
+| route.intravenous | Intravenous |
+| route.intramuscular | Intramuscular |
+| route.subcutaneous | Subcutaneous |
 
 ## Fixtures
 - `data/scenarios/route-form.json`: scenario shape, `syntheticNotice`, patient "Sample Patient D", three sources (hospital, gp, pharmacy), no prior commits, empty `demoScript`, and an `expected` block typed by hand from `docs/MERGE_SEMANTICS.md` section 8a, plus `expected.formRoute` (`{ source: { drugKey: "<form>|<route>" } }`). It is a test fixture: `src/ui/data.ts` does not import it, so the Start view still lists Hero, Clean and Messy (review-ui 1.2). `scripts/validate-data.mjs` gains the kinds FORM and ROUTE and the optional `formRoute` block.

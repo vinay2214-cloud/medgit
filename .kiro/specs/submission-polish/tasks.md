@@ -1,6 +1,7 @@
 # Tasks: submission-polish
 
 Prerequisite: project-bootstrap and review-ui complete. Do not edit `requirements.md` or `data/*`. Run these tasks in Kiro IDE so that hooks and agents run for real; do not log anything that did not happen.
+Run after route-form-compare. If route-form-compare is not shipped, notice.limits must instead read: Compares strength, frequency and status only.
 
 - [ ] 1. Limits note
   - Add the copy string and render it beside the synthetic notice on the Reconcile view. Add a unit test for the text and the banned-word check.

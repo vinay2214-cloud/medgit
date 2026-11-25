@@ -4,7 +4,7 @@
 Small, local changes. No change to `src/core`. The limits note is copy plus one presentational component. The accessibility work adjusts attributes and focus handling in existing components and adds one Playwright test. The log is documentation.
 
 ## Limits note
-- Add `copy.notice.limits` to `src/ui/copy.ts`: "Compares strength, frequency and status only. Route and dosage form are not compared." (final wording may be adjusted if it keeps both facts and stays advice-free).
+- Add `copy.notice.limits` to `src/ui/copy.ts` with the copy-deck string (`docs/UX_SPEC.md` section 8.1): "Compares strength, frequency, status, dosage form and route, as written in each list. Form and route are not read from medicine names. Nothing else is checked."
 - Render it in `src/ui/shell/SyntheticChip.tsx`'s neighbour in the review header, as a quiet text line, not a banner. It stays visible on the Reconcile view at all widths.
 
 ## Accessibility
