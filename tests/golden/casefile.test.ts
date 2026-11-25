@@ -10,11 +10,13 @@ import {
   mergeSources,
   normaliseSourceList,
   replayPriorCommits,
+  validateResolution,
   verifyChain,
   type CaseState,
   type PriorCommit,
   type RawItem,
   type RawSourceList,
+  type Resolution,
 } from '@core';
 import { formulary, heroAfterCommit, heroScenario, scenarioHistory, scenarios } from '../helpers/data';
 
@@ -113,6 +115,25 @@ describe('golden: case file', () => {
     expect(atorvastatin && ('form' in atorvastatin || 'route' in atorvastatin)).toBe(false);
     expect(text).not.toMatch(/"(form|route)": (null|"")/);
     expect(file.sources[0]?.items.map((i) => i.route ?? '-')).toEqual(['-', '-', 'inhaled', 'nasal']);
+  });
+
+  // Validates: interop-export 1.1, route-form-compare 5.3
+  it('working resolutions on FORM and ROUTE conflicts round-trip (escalation; choose and custom from task 7)', () => {
+    const sc = scenarios.find((s) => s.id === 'route-form');
+    if (!sc) throw new Error('route-form scenario missing');
+    const m = mergeSources(sc.sources.map((s) => normaliseSourceList(s, formulary).list), null);
+    if (!m.ok) throw new Error(m.error.code);
+    const resolutions: Resolution[] = [];
+    for (const conflictId of ['amoxicillin-cap::FORM', 'salbutamol-inhaler::ROUTE'] as const) {
+      const r = validateResolution(m.value, resolutions, { conflictId, decision: { type: 'escalate' }, reasonCode: 'NEEDS_PHARMACIST_REVIEW', note: 'Check the form.', by: { role: 'clinician', name: 'Demo Clinician' }, at: '2026-11-20T09:00:00Z' });
+      if (!r.ok) throw new Error(r.error.code);
+      resolutions.push(r.value);
+    }
+    const state: CaseState = { scenarioId: sc.id, patient: sc.patient, syntheticNotice: sc.syntheticNotice, rawSources: sc.sources, history: [], resolutions };
+    const text = exportCaseFile(state, fixedClock('2026-11-20T10:05:00Z'));
+    expect(importCaseFile(text)).toEqual({ ok: true, value: state });
+    const bad = text.replace('"amoxicillin-cap::FORM"', '"amoxicillin-cap::SHAPE"');
+    expect(importCaseFile(bad)).toEqual({ ok: false, error: { code: 'CASEFILE_INVALID', message: 'resolutions[0].conflictId is not valid' } });
   });
 
   // Validates: route-form-compare 5.4

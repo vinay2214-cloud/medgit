@@ -5,6 +5,7 @@ import formularyJson from '../../data/formulary.json';
 import hero from '../../data/scenarios/hero.json';
 import clean from '../../data/scenarios/clean.json';
 import messy from '../../data/scenarios/messy.json';
+import routeForm from '../../data/scenarios/route-form.json';
 import {
   applyResolutions,
   commitDraft,
@@ -62,7 +63,8 @@ export interface Scenario {
   };
 }
 
-export const scenarios: Scenario[] = [hero, clean, messy] as unknown as Scenario[];
+// route-form is a test fixture only (src/ui/data.ts does not list it, so the Start view keeps three scenarios).
+export const scenarios: Scenario[] = [hero, clean, messy, routeForm] as unknown as Scenario[];
 export const heroScenario = hero as unknown as Scenario;
 
 export function normalisedSources(sc: Scenario): SourceList[] {

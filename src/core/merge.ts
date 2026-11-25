@@ -1,12 +1,13 @@
 /**
  * N-way merge under the unanimity rule (docs/MERGE_SEMANTICS.md section 3).
- * A medicine is clean only if every source lists it with equal strength, frequency and status.
- * Nothing here chooses between values.
- * Validates merge-engine 1.x, 2.x, 3.x, 4.x, 5.x.
+ * A medicine is clean only if every source lists it with equal strength, frequency, status, form and route.
+ * Nothing here chooses between values. A not-stated form or route is a value: it equals another not-stated
+ * one and never equals a stated one.
+ * Validates merge-engine 1.x, 2.x, 3.x, 4.x, 5.x; route-form-compare 3.1 to 3.9.
  */
 
 import { err, ok, type MergeError, type Result } from './errors';
-import { formatFrequency, formatStrength } from './normalise/index';
+import { formatForm, formatFrequency, formatRoute, formatStrength } from './normalise/index';
 import { compareCodeUnits } from './text';
 import type {
   ChangeVsBase,
@@ -23,19 +24,24 @@ import type {
   Strength,
 } from './types';
 
-export const KIND_ORDER: Readonly<Record<ConflictKind, number>> = { OMISSION: 0, DOSE: 1, FREQUENCY: 2, STATUS: 3 };
+export const KIND_ORDER: Readonly<Record<ConflictKind, number>> = { OMISSION: 0, DOSE: 1, FREQUENCY: 2, STATUS: 3, FORM: 4, ROUTE: 5 };
 
+/** The compared fields in section 3 order. FORM and ROUTE come last so every existing order is unchanged. */
 export const FIELD_KINDS = [
   { kind: 'DOSE', field: 'strength' },
   { kind: 'FREQUENCY', field: 'frequency' },
   { kind: 'STATUS', field: 'status' },
+  { kind: 'FORM', field: 'form' }, // [route-form-compare]
+  { kind: 'ROUTE', field: 'route' }, // [route-form-compare]
 ] as const;
 
 export type FieldKind = (typeof FIELD_KINDS)[number]['kind'];
 export type EntryField = (typeof FIELD_KINDS)[number]['field'];
 
+const FIELD_OF_KIND: Readonly<Record<FieldKind, EntryField>> = { DOSE: 'strength', FREQUENCY: 'frequency', STATUS: 'status', FORM: 'form', ROUTE: 'route' };
+
 export function fieldOfKind(kind: FieldKind): EntryField {
-  return kind === 'DOSE' ? 'strength' : kind === 'FREQUENCY' ? 'frequency' : 'status';
+  return FIELD_OF_KIND[kind];
 }
 
 export function equalStrength(a: Strength | null, b: Strength | null): boolean {
@@ -49,24 +55,34 @@ export function equalFrequency(a: Frequency | null, b: Frequency | null): boolea
   return a.kind === 'prn' || (b.kind === 'scheduled' && a.perDay === b.perDay);
 }
 
+/** [route-form-compare] Two absent words are equal; an absent word never equals a stated one. */
+export function equalWord(a: string | undefined, b: string | undefined): boolean {
+  return a === b;
+}
+
 export function equalField(field: EntryField, a: MedEntry, b: MedEntry): boolean {
   if (field === 'strength') return equalStrength(a.strength, b.strength);
   if (field === 'frequency') return equalFrequency(a.frequency, b.frequency);
+  if (field === 'form') return equalWord(a.form, b.form);
+  if (field === 'route') return equalWord(a.route, b.route);
   return a.status === b.status;
 }
 
-/** Strength, frequency and status equal. Display names, flags and notes are never compared. */
+/** Strength, frequency, status, form and route equal. Display names, flags and notes are never compared. */
 export function equalValues(a: MedEntry, b: MedEntry): boolean {
   return FIELD_KINDS.every(({ field }) => equalField(field, a, b));
 }
 
-/** Value string of one field: "500 mg", "2/day", "prn", "stopped", "null". */
+/** Value string of one field: "500 mg", "2/day", "prn", "stopped", "tablet", "oral", "null". */
 export function formatField(field: EntryField, e: MedEntry): string {
   if (field === 'strength') return formatStrength(e.strength);
   if (field === 'frequency') return formatFrequency(e.frequency);
+  if (field === 'form') return String(formatForm(e.form));
+  if (field === 'route') return String(formatRoute(e.route));
   return e.status;
 }
 
+/** Deep copy. A not-stated form or route stays an absent key (route-form-compare 2.3). */
 export function cloneEntry(e: MedEntry): MedEntry {
   return {
     drugKey: e.drugKey,
@@ -74,6 +90,8 @@ export function cloneEntry(e: MedEntry): MedEntry {
     strength: e.strength === null ? null : { values: [...e.strength.values], unit: e.strength.unit },
     frequency: e.frequency === null ? null : { ...e.frequency },
     status: e.status,
+    ...(e.form !== undefined ? { form: e.form } : {}),
+    ...(e.route !== undefined ? { route: e.route } : {}),
     flags: [...e.flags],
   };
 }

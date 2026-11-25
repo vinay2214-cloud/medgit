@@ -8,6 +8,7 @@ import {
   compareCodeUnits,
   diffCommits,
   effectiveResolutions,
+  fieldOfKind,
   log,
   verifyChain,
   type BlameLine,
@@ -62,7 +63,7 @@ export function selectCounters(d: Derived): Counters {
 }
 
 function fieldOf(kind: ConflictKind): EntryField | null {
-  return kind === 'DOSE' ? 'strength' : kind === 'FREQUENCY' ? 'frequency' : kind === 'STATUS' ? 'status' : null;
+  return kind === 'OMISSION' ? null : fieldOfKind(kind);
 }
 
 export function selectChartRows(state: Pick<AppState, 'sources'>, d: Derived): ChartRow[] {

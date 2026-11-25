@@ -63,7 +63,18 @@ export function isValidStatus(v: unknown): v is Status {
 export function isValidCustomValue(kind: FieldKind, value: unknown): boolean {
   if (kind === 'DOSE') return isValidStrength(value);
   if (kind === 'FREQUENCY') return isValidFrequency(value);
-  return isValidStatus(value);
+  if (kind === 'STATUS') return isValidStatus(value);
+  // [route-form-compare] FORM and ROUTE custom values arrive in task 7 (requirement 4.2). Until then no value
+  // is valid, so a status word can never be accepted as a form or route.
+  return false;
+}
+
+/**
+ * [route-form-compare] Until task 7 (requirements 4.1 to 4.4) a FORM or ROUTE conflict accepts only
+ * `escalate`. It stays open, so its drug stays pending and no form or route is ever written by a decision.
+ */
+function formRoutePending(kind: Conflict['kind']): boolean {
+  return kind === 'FORM' || kind === 'ROUTE';
 }
 
 function isClaimant(conflict: Conflict, source: string): boolean {
@@ -78,6 +89,9 @@ function decisionProblem(conflict: Conflict, decision: Decision): { code: Resolv
     return { code: 'INVALID_DECISION', message: `${String(t)} is not allowed on a missing-medicine conflict` };
   }
   if (t === 'escalate') return null;
+  if (formRoutePending(conflict.kind)) {
+    return { code: 'INVALID_DECISION', message: `${String(t)} on a ${conflict.kind} conflict is not available yet` };
+  }
   if (t === 'choose') {
     const source = (decision as { source?: unknown }).source;
     if (typeof source !== 'string' || !isClaimant(conflict, source)) {
@@ -230,7 +244,8 @@ export function applyResolutions(merge: MergeResult, resolutions: Resolution[]):
       const field = fieldOfKind(c.kind);
       if (field === 'strength') entry.strength = value as Strength | null;
       else if (field === 'frequency') entry.frequency = value as Frequency | null;
-      else entry.status = value as Status;
+      else if (field === 'status') entry.status = value as Status;
+      // form, route: no decision reaches here before task 7 (formRoutePending), so nothing is written.
     }
     entries.push(entry);
   }

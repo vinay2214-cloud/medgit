@@ -13,7 +13,7 @@ function claimsAsStrings(c: Conflict): Record<string, string | null> {
 
 describe('golden: merge against scenario fixtures', () => {
   for (const sc of scenarios) {
-    // Validates: merge-engine 9.5, 3.1, 3.6, 5.1, 5.3
+    // Validates: merge-engine 9.5, 3.1, 3.6, 5.1, 5.3, route-form-compare 3.8, 3.9
     it(`${sc.id}: clean, conflicts and removedVsBase match expected`, () => {
       const m = scenarioMerge(sc);
       expect(m.clean.map((c) => ({ drugKey: c.entry.drugKey, agreedBy: c.agreedBy, changeVsBase: c.changeVsBase }))).toEqual(sc.expected.clean);

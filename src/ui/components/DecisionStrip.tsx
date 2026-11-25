@@ -45,6 +45,9 @@ function fieldValue(view: StripView, entry: NonNullable<StripView['conflict']['c
   if (k === 'DOSE') return showStrength(entry.strength) ?? copy.cell.unreadable;
   if (k === 'FREQUENCY') return showFrequency(entry.frequency) ?? copy.cell.unreadable;
   if (k === 'STATUS') return showStatus(entry.status);
+  // [route-form-compare] show the value that differs: the copy-deck word, or "Not stated" when absent
+  if (k === 'FORM') return entry.form === undefined ? copy.cell.notStated : copy.form[entry.form];
+  if (k === 'ROUTE') return entry.route === undefined ? copy.cell.notStated : copy.route[entry.route];
   return showEntry(entry, copy.cell.unreadable);
 }
 
@@ -232,16 +235,16 @@ export function DecisionStrip({ view, error, onResolve, onUndo, onSelectConflict
                 <Option value="include" testId="option-include" label={copy.strip.include} />
                 <Option value="exclude" testId="option-exclude" label={copy.strip.exclude} />
               </>
-            ) : (
+            ) : field === 'DOSE' || field === 'FREQUENCY' || field === 'STATUS' ? (
               <>
                 {listing.map((c) => (
                   <Option key={c.source} value={`choose:${c.source}`} testId={`option-choose-${c.source}`} label={copy.strip.use(sourceLabel(c.source), c.entry ? fieldValue(view, c.entry) : '')} />
                 ))}
                 <Option value="custom" testId="option-custom" label={copy.strip.custom} />
               </>
-            )}
+            ) : null /* [route-form-compare] FORM and ROUTE: only escalation until tasks 7 and 12 */}
           </RadioGroup>
-          {choice === 'custom' && field !== null && (
+          {choice === 'custom' && (field === 'DOSE' || field === 'FREQUENCY' || field === 'STATUS') && (
             <div id={ids.custom}>
               <ValueInput kind={field} onChange={(v) => { setCustom(v); setTouched(true); }} describedBy={ids.err} invalid={touched && customInvalid} />
               {customInvalid && touched && (

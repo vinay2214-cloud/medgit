@@ -129,7 +129,7 @@ export interface Formulary {
   aliases: { tokens: string[]; id: string }[];
 }
 
-export type ConflictKind = 'OMISSION' | 'DOSE' | 'FREQUENCY' | 'STATUS';
+export type ConflictKind = 'OMISSION' | 'DOSE' | 'FREQUENCY' | 'STATUS' | 'FORM' | 'ROUTE'; // FORM, ROUTE: [route-form-compare]
 export type ConflictId = `${DrugKey}::${ConflictKind}`;
 
 /** entry is null only for OMISSION: "not listed". */
@@ -166,7 +166,7 @@ export interface MergeResult {
   sources: MergeSourceInfo[];
   /** Sorted by drugKey. */
   clean: CleanEntry[];
-  /** Sorted by drugKey, then kind order OMISSION, DOSE, FREQUENCY, STATUS. */
+  /** Sorted by drugKey, then kind order OMISSION, DOSE, FREQUENCY, STATUS, FORM, ROUTE. */
   conflicts: Conflict[];
   /** In base, listed by no source. Sorted. */
   removedVsBase: DrugKey[];

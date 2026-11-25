@@ -7,6 +7,7 @@
 
 import type { Clock } from './clock';
 import { err, ok, type CaseFileError, type Result } from './errors';
+import { KIND_ORDER } from './merge';
 import { FORM_TEXTS, ISSUE_CODES, ROUTE_TEXTS } from './normalise/index';
 import type {
   Actor,
@@ -203,7 +204,8 @@ const FLAGS: readonly EntryFlag[] = ISSUE_CODES.filter((c): c is EntryFlag => c 
 const DOSE_FORMS = Object.keys(FORM_TEXTS) as DoseForm[];
 const ROUTES = Object.keys(ROUTE_TEXTS) as Route[];
 const REASONS: readonly ReasonCode[] = ['VERIFIED_WITH_PRESCRIBER', 'CONFIRMED_WITH_PATIENT', 'PER_DISPENSING_RECORD', 'PER_DISCHARGE_SUMMARY', 'CLINICAL_JUDGEMENT', 'NEEDS_PHARMACIST_REVIEW'];
-const CONFLICT_ID = /^.+::(OMISSION|DOSE|FREQUENCY|STATUS)$/;
+// Every conflict kind (route-form-compare adds FORM and ROUTE), so a resolution on any conflict round-trips.
+const CONFLICT_ID = new RegExp(`^.+::(${Object.keys(KIND_ORDER).join('|')})$`);
 
 function actor(v: unknown, path: string): Actor {
   const r = rec(v, path);

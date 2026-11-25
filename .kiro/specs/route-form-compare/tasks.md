@@ -35,7 +35,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Note (human decision, 25 Nov 2026, moved from task 3): widen `IssueCode` with `UNPARSED_FORM`, `UNPARSED_ROUTE`, `FORM_NOT_IN_FORMULARY` and `ROUTE_NOT_IN_FORMULARY` here, in the task that first produces it, with its golden tests.
   - _Requirements: 1.1, 1.5, 1.6, 1.7, 2.1, 2.2, 3.9_
 
-- [ ] 6. Merge
+- [x] 6. Merge
   - Extend `mergeSources` with FORM and ROUTE, the kind order and five-field `changeVsBase`.
   - Golden: fixture `clean`, `conflicts`, `removedVsBase`; `tests/golden/merge.test.ts` unchanged and passing.
   - Note (human decision, 25 Nov 2026, moved from task 3): widen `ConflictKind` with FORM and ROUTE here, with `KIND_ORDER` FORM 4, ROUTE 5, and the guard-free `fieldOfKind` changes, in the task that first produces it, with its golden tests.
@@ -47,6 +47,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Golden: `tests/golden/route-form-decisions.test.ts` with the fixed decision table.
   - Note (human decision, 25 Nov 2026, moved from task 3): widen the custom `Decision` value with `DoseForm` and `Route` here, in the task that first produces it, with its golden tests.
   - Note (step 6a follow-up, 26 Nov 2026): the case-file import of a `custom` string value accepts statuses only; widen it to `DoseForm` and `Route` words in this task, with a round-trip golden holding `custom` on a `::FORM` and a `::ROUTE` conflict.
+  - Note (task 6, 26 Nov 2026): task 6 added an interim fail-closed guard (`formRoutePending` in `resolve.ts`: FORM and ROUTE conflicts accept only `escalate`; `isValidCustomValue` is false for them) and its test in `tests/golden/route-form-merge.test.ts`. Delete the guard here and replace that test with the requirement 4.x decision table; do not loosen it in place. The decision strip shows no choose or custom options for FORM and ROUTE until task 12.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
 - [ ] 8. History, markers
