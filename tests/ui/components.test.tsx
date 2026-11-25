@@ -211,16 +211,23 @@ describe('robustness and copy', () => {
     const { readFileSync } = await import('node:fs');
     const { copy, copyForError } = await import('@ui/copy');
     const deck = readFileSync('docs/UX_SPEC.md', 'utf8').split('## 8. Copy deck')[1]?.split('\n## ')[0] ?? '';
-    const rows = [...deck.matchAll(/^\| ([a-zA-Z.]+(?:\.[A-Z_]+)?) \| (.+) \|$/gm)].map((m) => [m[1] ?? '', m[2] ?? ''] as const).filter(([k]) => k !== 'Key');
+    const rows = [...deck.matchAll(/^\| ([a-zA-Z][a-zA-Z.\-_]*) \| (.+) \|$/gm)].map((m) => [m[1] ?? '', m[2] ?? ''] as const).filter(([k]) => k !== 'Key');
     expect(rows.length).toBeGreaterThan(60);
-    const fill = (s: string) => s.replace('{n}', '3').replace('{reason}', 'R').replace('{role}', 'Pharmacist').replace('{time}', 'T').replace('{source}', 'S');
-    const lookup = (key: string): string | undefined => {
+    // One sample per placeholder name. A function in copy.ts takes its placeholders as parameters in deck order.
+    const SAMPLE: Record<string, string | number> = { n: 3, reason: 'R', role: 'Pharmacist', time: 'T', source: 'S', s: 5, e: 7, value: 'Patient', list: '1 and 2', buildId: 'abc1234' };
+    const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '');
+    const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, p: string) => (p in SAMPLE ? String(SAMPLE[p]) : `{${p}}`));
+    const lookup = (key: string, deckText: string): string | undefined => {
       const [head, ...rest] = key.split('.');
       if (head === 'err') return copyForError(rest.join('.'), 'S');
       let v: unknown = copy;
       for (const part of [head, ...rest]) v = (v as Record<string, unknown> | undefined)?.[part ?? ''];
-      if (typeof v === 'function') return (v as (...a: unknown[]) => string)(...(key === 'commit.done' ? ['Pharmacist', 'T'] : key === 'merged.decided' ? ['R'] : [3]));
-      return typeof v === 'string' ? v : undefined;
+      const args = placeholders(deckText).map((p) => SAMPLE[p]);
+      if (typeof v === 'function') {
+        if ((v as (...a: unknown[]) => string).length !== args.length) return `arity ${(v as () => string).length}, deck has ${args.length}`;
+        return (v as (...a: unknown[]) => string)(...args);
+      }
+      return typeof v === 'string' && args.length === 0 ? v : undefined;
     };
     const aliases: Record<string, string> = {
       'merged.provenance.agreed': 'merged.agreed',
@@ -230,7 +237,7 @@ describe('robustness and copy', () => {
       'export.fhirDisabled': 'export.fhirDisabled',
       'empty.noConflicts': 'empty.noConflicts',
     };
-    const missing = rows.filter(([k, v]) => lookup(aliases[k] ?? k) !== fill(v)).map(([k, v]) => `${k}: "${v}" -> "${String(lookup(aliases[k] ?? k))}"`);
+    const missing = rows.filter(([k, v]) => lookup(aliases[k] ?? k, v) !== fill(v)).map(([k, v]) => `${k}: "${v}" -> "${String(lookup(aliases[k] ?? k, v))}"`);
     expect(missing).toEqual([]);
   });
 });
