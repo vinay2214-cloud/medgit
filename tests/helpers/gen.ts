@@ -11,12 +11,14 @@ import {
   type Commit,
   type Conflict,
   type Decision,
+  type DoseForm,
   type FormularyItem,
   type Frequency,
   type MedEntry,
   type ReasonCode,
   type Resolution,
   type Role,
+  type Route,
   type SourceList,
   type Status,
   type Strength,
@@ -60,19 +62,33 @@ export const DRUG_KEYS = ['aspirin-tab', 'atorvastatin-tab', 'metformin-tab', 'a
 const STRENGTHS: Strength[] = [{ values: [5], unit: 'mg' }, { values: [10], unit: 'mg' }, { values: [800, 160], unit: 'mg' }];
 const FREQS: Frequency[] = [{ kind: 'scheduled', perDay: 1 }, { kind: 'scheduled', perDay: 2 }, { kind: 'prn' }];
 
-const genEntryValues = fc.record({
+// [route-form-compare] design.md "Correctness properties": form from {absent, tablet, capsule}, route from
+// {absent, oral, inhaled}, absent with probability 0.5, so agreement and disagreement are both common.
+export const GEN_FORMS = ['tablet', 'capsule'] as const satisfies readonly DoseForm[];
+export const GEN_ROUTES = ['oral', 'inhaled'] as const satisfies readonly Route[];
+export const genOptForm: fc.Arbitrary<DoseForm | undefined> = fc.option(fc.constantFrom<DoseForm>(...GEN_FORMS), { nil: undefined, freq: 2 });
+export const genOptRoute: fc.Arbitrary<Route | undefined> = fc.option(fc.constantFrom<Route>(...GEN_ROUTES), { nil: undefined, freq: 2 });
+
+type EntryValues = { strength: Strength | null; frequency: Frequency; status: Status; form: DoseForm | undefined; route: Route | undefined };
+
+const genEntryValues: fc.Arbitrary<EntryValues> = fc.record({
   strength: fc.oneof({ weight: 6, arbitrary: fc.constantFrom(...STRENGTHS) }, { weight: 1, arbitrary: fc.constant(null) }),
   frequency: fc.constantFrom(...FREQS),
   status: fc.constantFrom<Status>('active', 'stopped'),
+  form: genOptForm,
+  route: genOptRoute,
 });
 
-function entryOf(drugKey: string, v: { strength: Strength | null; frequency: Frequency; status: Status }, name: string): MedEntry {
+/** Not stated is an absent key, never `form: undefined` (route-form-compare 2.3). */
+function entryOf(drugKey: string, v: EntryValues, name: string): MedEntry {
   return {
     drugKey,
     displayName: name,
     strength: v.strength === null ? null : { values: [...v.strength.values], unit: v.strength.unit },
     frequency: { ...v.frequency },
     status: v.status,
+    ...(v.form !== undefined ? { form: v.form } : {}),
+    ...(v.route !== undefined ? { route: v.route } : {}),
     flags: [],
   };
 }
@@ -113,6 +129,11 @@ export const genSourceLists: fc.Arbitrary<SourceList[]> = fc
     ),
   );
 
+/** [route-form-compare] Legacy lists: the same generator with every form and route removed (absent keys). */
+export const genLegacySourceLists: fc.Arbitrary<SourceList[]> = genSourceLists.map((lists) =>
+  lists.map((l) => ({ ...l, entries: l.entries.map(({ form: _f, route: _r, ...e }) => (void _f, void _r, e)) })),
+);
+
 export const genBase: fc.Arbitrary<Commit> = fc
   .array(fc.tuple(fc.constantFrom(...DRUG_KEYS), genEntryValues), { maxLength: 5 })
   .map((pairs) => {
@@ -144,7 +165,11 @@ export function genValidDecision(conflict: Conflict): fc.Arbitrary<{ decision: D
       ? fc.constantFrom(...STRENGTHS, { values: [7.5], unit: 'mg' as const }).map((value) => ({ type: 'custom', value }))
       : conflict.kind === 'FREQUENCY'
         ? genFreqCanonical.map((value) => ({ type: 'custom', value }))
-        : genStatus.map((value) => ({ type: 'custom', value }));
+        : conflict.kind === 'FORM'
+          ? fc.constantFrom<DoseForm>('tablet', 'capsule', 'syrup', 'eye-drops').map((value) => ({ type: 'custom', value }))
+          : conflict.kind === 'ROUTE'
+            ? fc.constantFrom<Route>('oral', 'inhaled', 'subcutaneous').map((value) => ({ type: 'custom', value }))
+            : genStatus.map((value) => ({ type: 'custom', value }));
   return fc.record({
     decision: fc.oneof({ weight: 3, arbitrary: fc.constantFrom(...claimants).map((source): Decision => ({ type: 'choose', source })) }, { weight: 1, arbitrary: custom }),
     reasonCode: reason,
@@ -161,8 +186,8 @@ export function resolveAll(conflicts: Conflict[], picks: { decision: Decision; r
 }
 
 /** History of n commits: merge generated sources against the head, decide everything, commit. */
-export function genChain(n: { min: number; max: number }): fc.Arbitrary<Commit[]> {
-  const round = fc.tuple(genSourceLists, fc.array(fc.nat(), { minLength: 20, maxLength: 20 }));
+export function genChain(n: { min: number; max: number }, sources: fc.Arbitrary<SourceList[]> = genSourceLists): fc.Arbitrary<Commit[]> {
+  const round = fc.tuple(sources, fc.array(fc.nat(), { minLength: 20, maxLength: 20 }));
   return fc.array(round, { minLength: n.min, maxLength: n.max }).map((rounds) => {
     const history: Commit[] = [];
     rounds.forEach(([sources, seeds], r) => {

@@ -62,7 +62,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Note (human decision, 26 Nov 2026): the case-file part (guards and exporter for entry `form` and `route` and raw `route`, the legacy fixture golden) moved to step 6a, before task 6. What is left here is FHIR (`toFhirBundle`, `fromFhirBundle`) and a final check that the step 6a case-file tests still pass.
   - _Requirements: 2.4, 5.3, 5.4, 5.5, 5.6_
 
-- [ ] 10. Properties
+- [x] 10. Properties
   - Extend the generators as in design.md. Write P-RF1 to P-RF10 in `tests/properties/route-form.props.test.ts`, each with its `// Validates: route-form-compare x.y` comment.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.3, 4.4, 5.1, 5.2, 5.3, 5.6_
 
