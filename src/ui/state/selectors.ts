@@ -4,10 +4,10 @@
  * Validates: review-ui 2.2
  */
 import {
+  acceptedEvents,
   blame,
   compareCodeUnits,
   diffCommits,
-  effectiveResolutions,
   fieldOfKind,
   log,
   verifyChain,
@@ -73,7 +73,8 @@ export function selectChartRows(state: Pick<AppState, 'sources'>, d: Derived): C
   const lists = new Map(state.sources.map((s) => [s.id, new Map(s.entries.map((e) => [e.drugKey, e]))]));
   const byDrug = new Map<string, Conflict[]>();
   for (const c of merge.conflicts) byDrug.set(c.drugKey, [...(byDrug.get(c.drugKey) ?? []), c]);
-  const eff = effectiveResolutions(d.events);
+  // Accepted events only (valid for the conflict and authorised), the same ones the draft applied.
+  const eff = new Map(draft.effective.map((r) => [r.conflictId, r]));
   const excluded = new Set(draft.excluded);
 
   const keys = [...new Set([...merge.clean.map((c) => c.entry.drugKey), ...byDrug.keys()])];
@@ -186,14 +187,16 @@ export function selectStrip(state: Pick<AppState, 'ui' | 'role'>, d: Derived): S
   const conflict = merge.conflicts.find((c) => c.id === id);
   if (!conflict) return null;
   const st = draft.states[id] ?? 'open';
-  const events = d.events.filter((e) => e.conflictId === id).sort((a, b) => a.seq - b.seq);
+  // Accepted events only (valid and authorised), so undo and the current decision match the draft.
+  const events = acceptedEvents(merge, d.events).filter((e) => e.conflictId === id).sort((a, b) => a.seq - b.seq);
   return {
     conflict,
     drugConflicts: merge.conflicts.filter((c) => c.drugKey === conflict.drugKey).map((c) => ({ id: c.id, kind: c.kind, state: draft.states[c.id] ?? 'open' })),
     displayName: conflict.claims.find((c) => c.entry)?.entry?.displayName ?? conflict.drugKey,
     state: st,
     sources: merge.sources,
-    effective: events[events.length - 1] ?? null,
+    // The draft's effective event: a refused or invalid event is never shown as the current decision.
+    effective: draft.effective.find((r) => r.conflictId === id) ?? null,
     events,
     mayDecide: st !== 'superseded' && (st !== 'escalated' || state.role === 'pharmacist'),
     canUndo: events.length > 1,

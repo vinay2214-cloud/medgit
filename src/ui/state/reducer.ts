@@ -4,6 +4,7 @@
  * Validates: review-ui 2.1, 2.3, 2.4, 2.5
  */
 import {
+  acceptedEvents,
   commitDraft,
   fixedClock,
   normaliseSourceList,
@@ -169,7 +170,9 @@ export function makeReducer(formulary: Formulary) {
       }
       case 'UNDO_LAST': {
         const d = derive(state);
-        const events = d.events.filter((e) => e.conflictId === action.conflictId).sort((a, b) => a.seq - b.seq);
+        if (!d.merge) return state;
+        // Accepted events only: undo never re-records an event the core refused or discarded.
+        const events = acceptedEvents(d.merge, d.events).filter((e) => e.conflictId === action.conflictId).sort((a, b) => a.seq - b.seq);
         const previous = events[events.length - 2];
         if (!previous) return state;
         return reducer(state, {

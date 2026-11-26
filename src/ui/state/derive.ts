@@ -5,37 +5,22 @@
  * (same ids and as-of dates in `sourcesSeen`), the head's decisions still apply to the same
  * disagreements, so they are carried into the draft. The sources keep showing what they really say;
  * the rows read "Decided" with the head's reasons, and nothing is left to decide.
+ * `carriedResolutions` and `headCoversSources` live in core, so case-file import replays the same carried decisions.
  */
 import {
   applyResolutions,
+  carriedResolutions,
   mergeSources,
   type Commit,
   type Draft,
   type MergeError,
   type MergeResult,
   type Resolution,
-  type SourceList,
 } from '@core';
 import type { AppState } from './types';
 
 export function head(history: Commit[]): Commit | null {
   return history[history.length - 1] ?? null;
-}
-
-export function headCoversSources(h: Commit | null, sources: SourceList[]): boolean {
-  if (!h || h.sourcesSeen.length === 0 || h.sourcesSeen.length !== sources.length) return false;
-  const seen = new Map(h.sourcesSeen.map((s) => [s.id, s.asOf]));
-  return sources.every((s) => seen.get(s.id) === s.asOf);
-}
-
-export function carriedResolutions(history: Commit[], sources: SourceList[]): Resolution[] {
-  const h = head(history);
-  if (!h || !headCoversSources(h, sources)) return [];
-  return h.resolutions.map((r) => {
-    const { manual: _manual, ...event } = r;
-    void _manual;
-    return event;
-  });
 }
 
 export interface Derived {

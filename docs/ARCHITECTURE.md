@@ -63,6 +63,13 @@ renderRaw(entry: MedEntry): RawItem
 mergeSources(sources: SourceList[], base: Commit | null): Result<MergeResult, MergeError>
 validateResolution(merge: MergeResult, existing: Resolution[], candidate: Omit<Resolution, 'seq'>): Result<Resolution, ResolveError>
 applyResolutions(merge: MergeResult, resolutions: Resolution[]): Draft
+// escalation rule (merge-engine 7.2), shared by validateResolution, applyResolutions and importCaseFile
+escalationProblem(effective: Pick<Resolution, 'decision'> | undefined, event: { decision; by: { role } }): ResolveError | null
+replayEscalations(carried: Resolution[], events: Resolution[], counts?: (r: Resolution) => boolean): EscalationReplay
+acceptedEvents(merge: MergeResult, resolutions: Resolution[]): Resolution[]   // valid for their conflict, then replayed
+fitsConflictKind(r: Resolution): boolean                                        // decision fits the kind in r.conflictId
+headCoversSources(head: Commit | null, sources: { id; asOf }[]): boolean
+carriedResolutions(history: Commit[], sources: { id; asOf }[]): Resolution[]     // head decisions carried into the draft
 renderMarkers(conflicts: Conflict[], sources: MergeResult['sources']): string      // src/core/markers.ts
 
 // history

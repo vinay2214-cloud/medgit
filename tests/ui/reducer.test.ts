@@ -163,6 +163,70 @@ describe('reducer', () => {
     expect(back.ui.fhirReady).toBe(true);
   });
 
+  // Validates: interop-export 2.2, merge-engine 7.2, review-ui 11.3
+  it('a case file with a clinician decision after an escalation is refused and the open case is unchanged', () => {
+    const s = run([{ type: 'LOAD_SCENARIO', scenario: hero() }, resolve('metformin-tab::FREQUENCY', { type: 'choose', source: 'hospital' }, 'CONFIRMED_WITH_PATIENT')]);
+    const by = { role: 'clinician' as const, name: 'Demo Clinician' };
+    const at = '2026-11-20T10:00:00Z';
+    const text = exportCaseFile(
+      {
+        scenarioId: 'hero',
+        patient: hero().patient,
+        syntheticNotice: hero().syntheticNotice,
+        rawSources: hero().sources,
+        history: s.history,
+        resolutions: [
+          { seq: 1, conflictId: 'amlodipine-tab::DOSE', decision: { type: 'escalate' }, reasonCode: 'NEEDS_PHARMACIST_REVIEW', by, at },
+          { seq: 2, conflictId: 'amlodipine-tab::DOSE', decision: { type: 'choose', source: 'hospital' }, reasonCode: 'PER_DISPENSING_RECORD', by, at },
+        ],
+      },
+      fixedClock(at),
+    );
+    // As StartView dispatches it.
+    const r = importCaseFile(text);
+    const after = reducer(s, r.ok ? { type: 'IMPORT_CASEFILE', state: r.value } : { type: 'IMPORT_FAILED', code: r.error.code, message: r.error.message });
+    expect(after.lastError).toEqual({ code: 'CASEFILE_INVALID', where: 'import', message: 'resolutions[1] is not valid: only a pharmacist can decide an escalated conflict' });
+    expect({ ...after, lastError: null }).toEqual({ ...s, lastError: null });
+  });
+
+  // Validates: merge-engine 7.2, 9.3, review-ui 6.9
+  it('a refused event in an imported file is never shown as the current decision and cannot be undone to', () => {
+    // Lists a and b disagree on the amoxicillin dose; c does not list it, so c is no claimant of the DOSE conflict.
+    // Import accepts the file (it has no merge, so it cannot tell); the draft discards the choice of c, refuses the
+    // clinician choice and keeps the conflict escalated.
+    const at = '2026-11-20T10:00:00Z';
+    const amox = (strength: string) => [{ name: 'Amoxicillin', strength, frequency: 'TDS' }];
+    const id = 'amoxicillin-cap::DOSE' as ConflictId;
+    const text = exportCaseFile(
+      {
+        scenarioId: null, patient: hero().patient, syntheticNotice: hero().syntheticNotice, history: [],
+        rawSources: [
+          { id: 'a', label: 'A', kind: 'prescriber', asOf: '2026-11-01', items: amox('500 mg') },
+          { id: 'b', label: 'B', kind: 'prescriber', asOf: '2026-11-02', items: amox('250 mg') },
+          { id: 'c', label: 'C', kind: 'dispenser', asOf: '2026-11-03', items: [] },
+        ],
+        resolutions: [
+          { seq: 1, conflictId: id, decision: { type: 'escalate' }, reasonCode: 'NEEDS_PHARMACIST_REVIEW', by: { role: 'clinician' }, at },
+          { seq: 2, conflictId: id, decision: { type: 'choose', source: 'c' }, reasonCode: 'PER_DISPENSING_RECORD', by: { role: 'pharmacist' }, at },
+          { seq: 3, conflictId: id, decision: { type: 'choose', source: 'a' }, reasonCode: 'PER_DISPENSING_RECORD', by: { role: 'clinician' }, at },
+        ],
+      },
+      fixedClock(at),
+    );
+    const parsed = importCaseFile(text);
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    const s = run([{ type: 'IMPORT_CASEFILE', state: parsed.value }, { type: 'SELECT_CONFLICT', id }]);
+    const strip = selectStrip(s, derive(s));
+    expect(strip?.state).toBe('escalated');
+    expect(strip?.effective).toMatchObject({ seq: 1, decision: { type: 'escalate' }, by: { role: 'clinician' } });
+    expect(strip?.mayDecide).toBe(false);
+    expect(strip?.canUndo).toBe(false);
+    const row = selectChartRows(s, derive(s)).find((r) => r.drugKey === 'amoxicillin-cap');
+    expect(row?.cells.flatMap((c) => c.chosen)).toEqual([]);
+    // Undo has no earlier accepted event to go back to, so it records nothing.
+    expect(reducer(s, { type: 'UNDO_LAST', conflictId: id, at })).toBe(s);
+  });
+
   // Validates: review-ui 3.4
   it('the filter never changes the counters', () => {
     const s = run([{ type: 'LOAD_SCENARIO', scenario: hero() }]);

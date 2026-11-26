@@ -4,9 +4,10 @@
  */
 
 import { err, ok, type ResolveError, type ResolveErrorCode, type Result } from './errors';
-import { cloneEntry, fieldOfKind, templateEntry, type FieldKind } from './merge';
+import { cloneEntry, fieldOfKind, KIND_ORDER, templateEntry, type FieldKind } from './merge';
 import { compareCodeUnits } from './text';
 import type {
+  Commit,
   Conflict,
   ConflictId,
   ConflictState,
@@ -81,31 +82,51 @@ function isClaimant(conflict: Conflict, source: string): boolean {
   return conflict.claims.some((c) => c.source === source && c.entry !== null);
 }
 
-/** Decision type allowed for the kind, and choose/custom payload valid. Authorisation is separate. */
-function decisionProblem(conflict: Conflict, decision: Decision): { code: ResolveErrorCode; message: string } | null {
+type Problem = { code: ResolveErrorCode; message: string };
+
+/** The part of decision validity that needs only the conflict kind: type allowed for the kind, custom value fits. */
+function decisionKindProblem(kind: Conflict['kind'], id: string, decision: Decision): Problem | null {
   const t = (decision as { type?: unknown }).type;
-  if (conflict.kind === 'OMISSION') {
+  if (kind === 'OMISSION') {
     if (t === 'include' || t === 'exclude' || t === 'escalate') return null;
     return { code: 'INVALID_DECISION', message: `${String(t)} is not allowed on a missing-medicine conflict` };
   }
   if (t === 'escalate') return null;
-  if (formRoutePending(conflict.kind)) {
-    return { code: 'INVALID_DECISION', message: `${String(t)} on a ${conflict.kind} conflict is not available yet` };
+  if (formRoutePending(kind)) {
+    return { code: 'INVALID_DECISION', message: `${String(t)} on a ${kind} conflict is not available yet` };
   }
   if (t === 'choose') {
     const source = (decision as { source?: unknown }).source;
-    if (typeof source !== 'string' || !isClaimant(conflict, source)) {
-      return { code: 'NOT_A_CLAIMANT', message: `${String(source)} has no claim on ${conflict.id}` };
-    }
+    if (typeof source !== 'string') return { code: 'NOT_A_CLAIMANT', message: `${String(source)} has no claim on ${id}` };
     return null;
   }
   if (t === 'custom') {
-    if (!isValidCustomValue(conflict.kind, (decision as { value?: unknown }).value)) {
-      return { code: 'INVALID_DECISION', message: `the value does not fit a ${conflict.kind} conflict` };
+    if (!isValidCustomValue(kind, (decision as { value?: unknown }).value)) {
+      return { code: 'INVALID_DECISION', message: `the value does not fit a ${kind} conflict` };
     }
     return null;
   }
-  return { code: 'INVALID_DECISION', message: `${String(t)} is not allowed on a ${conflict.kind} conflict` };
+  return { code: 'INVALID_DECISION', message: `${String(t)} is not allowed on a ${kind} conflict` };
+}
+
+/** Decision type allowed for the kind, and choose/custom payload valid. Authorisation is separate. */
+function decisionProblem(conflict: Conflict, decision: Decision): Problem | null {
+  const p = decisionKindProblem(conflict.kind, conflict.id, decision);
+  if (p) return p;
+  if (decision.type === 'choose' && !isClaimant(conflict, decision.source)) {
+    return { code: 'NOT_A_CLAIMANT', message: `${decision.source} has no claim on ${conflict.id}` };
+  }
+  return null;
+}
+
+/**
+ * For a case file, which has no merge: whether the event's decision fits the kind named in its conflict id
+ * (`<drugKey>::<KIND>`). Whether a chosen source is a claimant cannot be known without the merge.
+ */
+export function fitsConflictKind(r: Resolution): boolean {
+  const kind = r.conflictId.slice(r.conflictId.lastIndexOf('::') + 2);
+  if (!Object.prototype.hasOwnProperty.call(KIND_ORDER, kind)) return false;
+  return decisionKindProblem(kind as Conflict['kind'], r.conflictId, r.decision) === null;
 }
 
 /** Latest event (highest seq) per conflict id. */
@@ -116,6 +137,98 @@ export function effectiveResolutions(resolutions: Resolution[]): Map<ConflictId,
     if (cur === undefined || r.seq >= cur.seq) out.set(r.conflictId, r);
   }
   return out;
+}
+
+/**
+ * The escalation rule (merge-engine 7.2), in one place: while the conflict's effective decision is
+ * `escalate`, only a pharmacist may record a decision other than `escalate`. `effective` is the
+ * conflict's effective event before `event`. Anything but the role `pharmacist` is refused (fail closed).
+ */
+export function escalationProblem(
+  effective: Pick<Resolution, 'decision'> | undefined,
+  event: { decision: Pick<Decision, 'type'>; by: { role: unknown } },
+): ResolveError | null {
+  if (effective?.decision.type === 'escalate' && event.decision.type !== 'escalate' && event.by.role !== 'pharmacist') {
+    return { code: 'NOT_AUTHORISED', message: 'only a pharmacist can decide an escalated conflict' };
+  }
+  return null;
+}
+
+/** True when the head commit signed off exactly these source lists: the same ids with the same as-of dates. */
+export function headCoversSources(h: Commit | null, sources: readonly { id: string; asOf: string }[]): boolean {
+  if (!h || h.sourcesSeen.length === 0 || h.sourcesSeen.length !== sources.length) return false;
+  const seen = new Map(h.sourcesSeen.map((s) => [s.id, s.asOf]));
+  return sources.every((s) => seen.get(s.id) === s.asOf);
+}
+
+/**
+ * Decisions carried from the head commit: its resolutions (without `manual`) when it covers the sources,
+ * else none. They still apply to the same disagreements, so the draft and the replay start from them.
+ */
+export function carriedResolutions(history: readonly Commit[], sources: readonly { id: string; asOf: string }[]): Resolution[] {
+  const h = history[history.length - 1] ?? null;
+  if (!h || !headCoversSources(h, sources)) return [];
+  return h.resolutions.map((r) => {
+    const { manual: _manual, ...event } = r;
+    void _manual;
+    return event;
+  });
+}
+
+export interface EscalationReplay {
+  /** Events that pass the escalation rule, in replay order. */
+  accepted: Resolution[];
+  /** Events refused by the escalation rule, in replay order; `index` is the position in its input list. */
+  rejected: { from: 'carried' | 'events'; index: number; resolution: Resolution; error: ResolveError }[];
+}
+
+/** Stable sort by seq: ties keep their input order. */
+function bySeq(list: readonly Resolution[]): { r: Resolution; index: number }[] {
+  return list.map((r, index) => ({ r, index })).sort((a, b) => a.r.seq - b.r.seq || a.index - b.index);
+}
+
+/**
+ * Replay events through `escalationProblem` (interop-export 2.2): first `carried` (decisions carried from the
+ * head commit), then `events`, each in seq order (ties keep input order). Every event is checked against the
+ * latest earlier event on the same conflict that was accepted and `counts` (default: all). A refused event is
+ * not accepted and does not become the latest, so the conflict keeps its escalation.
+ */
+export function replayEscalations(
+  carried: readonly Resolution[],
+  events: readonly Resolution[],
+  counts: (r: Resolution) => boolean = () => true,
+): EscalationReplay {
+  const latest = new Map<ConflictId, Resolution>();
+  const accepted: Resolution[] = [];
+  const rejected: EscalationReplay['rejected'] = [];
+  const run = (from: 'carried' | 'events', list: readonly Resolution[]) => {
+    for (const { r, index } of bySeq(list)) {
+      const error = escalationProblem(latest.get(r.conflictId), r);
+      if (error) {
+        rejected.push({ from, index, resolution: r, error });
+        continue;
+      }
+      if (counts(r)) latest.set(r.conflictId, r);
+      accepted.push(r);
+    }
+  };
+  run('carried', carried);
+  run('events', events);
+  return { accepted, rejected };
+}
+
+/**
+ * The events the draft and validation work from: events for a known conflict whose decision is valid for it,
+ * then the escalation replay over what is left. Invalid events are discarded first, so an event that is not
+ * valid for its conflict cannot end an escalation.
+ */
+export function acceptedEvents(merge: MergeResult, resolutions: readonly Resolution[]): Resolution[] {
+  const byId = new Map(merge.conflicts.map((c) => [c.id, c]));
+  const valid = resolutions.filter((r) => {
+    const c = byId.get(r.conflictId);
+    return c !== undefined && r.decision !== null && typeof r.decision === 'object' && decisionProblem(c, r.decision) === null;
+  });
+  return replayEscalations([], valid).accepted;
 }
 
 function fail(code: ResolveErrorCode, message: string): { ok: false; error: ResolveError } {
@@ -147,10 +260,10 @@ export function validateResolution(
   }
   const role = candidate.by?.role;
   if (role !== 'clinician' && role !== 'pharmacist') return fail('NOT_AUTHORISED', 'unknown role');
-  const effective = effectiveResolutions(existing).get(conflict.id);
-  if (effective?.decision.type === 'escalate' && !isEscalate && role !== 'pharmacist') {
-    return fail('NOT_AUTHORISED', 'only a pharmacist can decide an escalated conflict');
-  }
+  // The effective decision is read from the same accepted events as the draft, so the gate and the draft agree.
+  const effective = effectiveResolutions(acceptedEvents(merge, existing)).get(conflict.id);
+  const unauthorised = escalationProblem(effective, { decision: candidate.decision, by: { role } });
+  if (unauthorised) return fail(unauthorised.code, unauthorised.message);
 
   const seq = existing.reduce((m, r) => Math.max(m, r.seq), 0) + 1;
   const resolution: Resolution = {
@@ -191,15 +304,12 @@ function decidedValue(conflict: Conflict, decision: Decision): MedEntry[keyof Me
 
 /**
  * Compute the working draft. Total: ignores resolutions for unknown conflicts and events whose
- * decision is not valid for the conflict (the effective resolution is the latest valid event).
+ * decision is not valid for the conflict, then fails closed on the escalation rule: an event the rule
+ * refuses is not applied and the conflict stays escalated (the effective resolution is the latest
+ * valid, authorised event).
  */
 export function applyResolutions(merge: MergeResult, resolutions: Resolution[]): Draft {
-  const byId = new Map(merge.conflicts.map((c) => [c.id, c]));
-  const valid = resolutions.filter((r) => {
-    const c = byId.get(r.conflictId);
-    return c !== undefined && r.decision !== null && typeof r.decision === 'object' && decisionProblem(c, r.decision) === null;
-  });
-  const eff = effectiveResolutions(valid);
+  const eff = effectiveResolutions(acceptedEvents(merge, resolutions));
 
   const excludedSet = new Set<string>();
   for (const c of merge.conflicts) {

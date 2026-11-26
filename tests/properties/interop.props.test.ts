@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { exportCaseFile, fixedClock, fromFhirBundle, importCaseFile, renderRaw, toFhirBundle, type CaseState, type RawSourceList, type Resolution } from '@core';
+import { exportCaseFile, fixedClock, fromFhirBundle, importCaseFile, renderRaw, toFhirBundle, type CaseState, type Commit, type RawSourceList, type Resolution } from '@core';
 import { runs } from '../helpers/fc';
 import { genChain, genSourceLists } from '../helpers/gen';
 
@@ -25,14 +25,34 @@ const genResolutions: fc.Arbitrary<Resolution[]> = fc.array(
   { maxLength: 5 },
 ).map((rs) => rs.map((r, i) => ({ ...r, seq: i + 1 }) as Resolution));
 
-const genCaseState: fc.Arbitrary<CaseState> = fc.record({
-  scenarioId: fc.option(fc.constantFrom('hero', 'clean', 'messy'), { nil: null }),
-  patient: fc.record({ label: fc.constant('Sample Patient A'), age: fc.integer({ min: 18, max: 99 }), sex: fc.constantFrom('F', 'M') }),
-  syntheticNotice: fc.constant('SYNTHETIC DATA. Not for clinical use.'),
-  rawSources: genRawSources,
-  history: genChain({ min: 0, max: 3 }),
-  resolutions: genResolutions,
-});
+/**
+ * States the engine can produce (interop-export 2.1): once a conflict has an `escalate` (in the head commit's
+ * resolutions or earlier in the working list), every later event on it is by a pharmacist. This is stricter than
+ * merge-engine 7.2 (it also covers a second escalate) and is written from the rule, not from the code under test.
+ */
+function pharmacistAfterEscalate(history: Commit[], resolutions: Resolution[]): Resolution[] {
+  const escalated = new Set<string>((history[history.length - 1]?.resolutions ?? []).filter((r) => r.decision.type === 'escalate').map((r) => r.conflictId));
+  return [...resolutions]
+    .sort((a, b) => a.seq - b.seq)
+    .map((r) => {
+      const out: Resolution = escalated.has(r.conflictId) ? { ...r, by: { ...r.by, role: 'pharmacist' } } : r;
+      if (r.decision.type === 'escalate') escalated.add(r.conflictId);
+      return out;
+    });
+}
+
+const genCaseState: fc.Arbitrary<CaseState> = fc
+  .record({
+    scenarioId: fc.option(fc.constantFrom('hero', 'clean', 'messy'), { nil: null }),
+    patient: fc.record({ label: fc.constant('Sample Patient A'), age: fc.integer({ min: 18, max: 99 }), sex: fc.constantFrom('F', 'M') }),
+    syntheticNotice: fc.constant('SYNTHETIC DATA. Not for clinical use.'),
+    rawSources: genRawSources,
+    history: genChain({ min: 0, max: 3 }),
+    resolutions: genResolutions,
+  })
+  .map((s) => ({ ...s, resolutions: pharmacistAfterEscalate(s.history, s.resolutions) }));
+
+const NOT_ESCALATE: Resolution['decision'][] = [{ type: 'include' }, { type: 'exclude' }, { type: 'choose', source: 'gp' }, { type: 'custom', value: 'stopped' }, { type: 'custom', value: { values: [5], unit: 'mg' } }];
 
 /** Drop undefined-valued keys so deep equality compares what JSON can hold. */
 function plain<T>(v: T): T {
@@ -49,6 +69,31 @@ describe('interop-export properties', () => {
         const back = importCaseFile(text);
         expect(back.ok).toBe(true);
         if (back.ok) expect(plain(back.value)).toEqual(plain(s));
+      }),
+      opts(),
+    );
+  });
+
+  // Validates: interop-export 2.2, merge-engine 7.2
+  it('P-I4 a clinician decision after an escalation is rejected', () => {
+    const genPair = fc.record({
+      conflictId: fc.constantFrom('aspirin-tab::DOSE', 'metformin-tab::OMISSION', 'unmapped:x::STATUS'),
+      escalatedBy: fc.constantFrom<'clinician' | 'pharmacist'>('clinician', 'pharmacist'),
+      decision: fc.constantFrom(...NOT_ESCALATE),
+    });
+    fc.assert(
+      fc.property(genCaseState, genPair, (s, p) => {
+        // Appended above every seq in the file, carried head-commit decisions included, as the engine numbers events.
+        const top = [...s.resolutions, ...(s.history[s.history.length - 1]?.resolutions ?? [])].reduce((m, r) => Math.max(m, r.seq), 0);
+        const at = '2026-11-20T11:00:00Z';
+        const escalate: Resolution = { seq: top + 1, conflictId: p.conflictId as Resolution['conflictId'], decision: { type: 'escalate' }, reasonCode: 'NEEDS_PHARMACIST_REVIEW', by: { role: p.escalatedBy }, at };
+        const decided: Resolution = { seq: top + 2, conflictId: escalate.conflictId, decision: p.decision, reasonCode: 'CLINICAL_JUDGEMENT', by: { role: 'clinician' }, at };
+        const state: CaseState = { ...s, resolutions: [...s.resolutions, escalate, decided] };
+        const r = importCaseFile(exportCaseFile(state, fixedClock('2026-11-20T11:05:00Z')));
+        expect(r.ok).toBe(false);
+        if (r.ok) return;
+        expect(r.error.code).toBe('CASEFILE_INVALID');
+        expect(r.error.message.startsWith(`resolutions[${s.resolutions.length + 1}] `), r.error.message).toBe(true);
       }),
       opts(),
     );

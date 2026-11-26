@@ -2,6 +2,8 @@
  * JSON case file (medgit.case/1): save and reload a case.
  * Import validates every field it returns, drops unknown fields and never throws.
  * A broken commit chain is not a reason to reject a file; the caller shows verifyChain.
+ * A resolution that breaks the escalation rule is (interop-export 2.2). Import has no formulary and no merge, so
+ * it cannot tell whether a chosen source is a claimant; `applyResolutions` discards such events and fails closed.
  * Validates interop-export 1.x, 2.x; route-form-compare 2.3, 5.3, 5.4 (case-file part, step 6a).
  */
 
@@ -9,6 +11,7 @@ import type { Clock } from './clock';
 import { err, ok, type CaseFileError, type Result } from './errors';
 import { KIND_ORDER } from './merge';
 import { FORM_TEXTS, ISSUE_CODES, ROUTE_TEXTS } from './normalise/index';
+import { carriedResolutions, fitsConflictKind, replayEscalations } from './resolve';
 import type {
   Actor,
   Commit,
@@ -362,6 +365,17 @@ export function importCaseFile(input: string): Result<CaseState, CaseFileError> 
     const rawSources = list(r.sources, 'sources', CASEFILE_LIMITS.sources).map((x, i) => rawSource(x, `sources[${i}]`));
     const history = list(r.history, 'history', CASEFILE_LIMITS.commits).map((x, i) => commit(x, `history[${i}]`));
     const resolutions = list(r.resolutions, 'resolutions', CASEFILE_LIMITS.resolutions).map((x, i) => resolution(x, `resolutions[${i}]`));
+    // Escalation rule (interop-export 2.2, merge-engine 7.2): replay the working events in seq order after the
+    // decisions carried from the head commit. An event whose decision does not fit the kind in its conflict id,
+    // or that chooses a source the file does not hold, cannot end an escalation. Without a merge, import cannot
+    // tell whether a source in the file is a claimant. The first refused event rejects the file.
+    const sourceIds = new Set(rawSources.map((s) => s.id));
+    const counts = (e: Resolution) => fitsConflictKind(e) && (e.decision.type !== 'choose' || sourceIds.has(e.decision.source));
+    const refused = replayEscalations(carriedResolutions(history, rawSources), resolutions, counts).rejected[0];
+    if (refused) {
+      const path = refused.from === 'events' ? `resolutions[${refused.index}]` : `history[${history.length - 1}].resolutions[${refused.index}]`;
+      fail(path, `is not valid: ${refused.error.message}`);
+    }
     return ok({ scenarioId, patient, syntheticNotice, rawSources, history, resolutions });
   } catch (e) {
     if (e instanceof Invalid) return err({ code: 'CASEFILE_INVALID', message: e.message });
