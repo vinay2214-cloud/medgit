@@ -5,9 +5,9 @@
  */
 
 import { err, ok, type FhirError, type Result } from './errors';
-import { formatFrequency, formatStrength, parseStrength } from './normalise/index';
+import { formatFrequency, formatStrength, FORM_TEXTS, parseStrength, ROUTE_TEXTS } from './normalise/index';
 import { compareCodeUnits, norm } from './text';
-import type { Commit, Frequency, MedEntry, ReasonCode, Status } from './types';
+import type { Commit, DoseForm, Frequency, MedEntry, ReasonCode, Route, Status } from './types';
 
 export interface FhirCoding {
   system: string;
@@ -25,7 +25,11 @@ export interface FhirDosage {
   text?: string;
   timing?: { repeat: { frequency: number; period: 1; periodUnit: 'd' } };
   asNeededBoolean?: boolean;
+  /** [route-form-compare] Only when the entry states a route (requirement 5.5). */
+  route?: { coding: [{ system: 'urn:medgit:route'; code: Route; display: Route }]; text: Route };
 }
+
+export type FhirExtension = { url: 'urn:medgit:ext:strength'; valueString: string } | { url: 'urn:medgit:ext:form'; valueString: DoseForm };
 
 export interface FhirMedicationStatement {
   resourceType: 'MedicationStatement';
@@ -35,7 +39,7 @@ export interface FhirMedicationStatement {
   medicationCodeableConcept: { coding?: FhirCoding[]; text: string };
   subject: { display: string };
   dateAsserted: string;
-  extension?: { url: 'urn:medgit:ext:strength'; valueString: string }[];
+  extension?: FhirExtension[];
   dosage?: FhirDosage[];
   note?: { text: string }[];
 }
@@ -77,14 +81,16 @@ function dosageOf(entry: MedEntry): FhirDosage | null {
   const parts = [entry.strength ? formatStrength(entry.strength) : null, entry.frequency ? formatFrequency(entry.frequency) : null].filter(
     (p): p is string => p !== null,
   );
-  if (parts.length === 0) return null;
-  const d: FhirDosage = { text: parts.join(', ') };
+  // [route-form-compare] A stated route alone still gives dosage[0], holding only the route (design.md).
+  if (parts.length === 0 && entry.route === undefined) return null;
+  const d: FhirDosage = parts.length > 0 ? { text: parts.join(', ') } : {};
   if (entry.frequency?.kind === 'scheduled') {
     d.timing = { repeat: { frequency: entry.frequency.perDay, period: 1, periodUnit: 'd' } };
     d.asNeededBoolean = false;
   } else if (entry.frequency?.kind === 'prn') {
     d.asNeededBoolean = true;
   }
+  if (entry.route !== undefined) d.route = { coding: [{ system: 'urn:medgit:route', code: entry.route, display: entry.route }], text: entry.route };
   return d;
 }
 
@@ -112,7 +118,11 @@ export function toFhirBundle(commit: Commit, ctx: { patientLabel: string }): Fhi
         subject: { display: ctx.patientLabel },
         dateAsserted: commit.at,
       };
-      if (e.strength) resource.extension = [{ url: 'urn:medgit:ext:strength', valueString: formatStrength(e.strength) }];
+      // [route-form-compare] the form extension follows the strength extension; each only when stated (5.5)
+      const extension: FhirExtension[] = [];
+      if (e.strength) extension.push({ url: 'urn:medgit:ext:strength', valueString: formatStrength(e.strength) });
+      if (e.form !== undefined) extension.push({ url: 'urn:medgit:ext:form', valueString: e.form });
+      if (extension.length > 0) resource.extension = extension;
       const dosage = dosageOf(e);
       if (dosage) resource.dosage = [dosage];
       const note = noteFor(commit, e);
@@ -170,7 +180,32 @@ export function fromFhirBundle(bundle: unknown): Result<MedEntry[], FhirError> {
           if (r.period === 1 && r.periodUnit === 'd' && (n === 1 || n === 2 || n === 3 || n === 4)) frequency = { kind: 'scheduled', perDay: n };
         }
       }
-      out.push({ drugKey, displayName, strength, frequency, status, flags: [] });
+      // [route-form-compare] Form and route only as MedGit writes them (requirement 5.6, design.md): a value that
+      // is not a vocabulary word, a second form extension or a route coding of another system is FHIR_INVALID,
+      // never repaired. Not present stays an absent key.
+      const forms = Array.isArray(res.extension) ? res.extension.filter((x: unknown) => isRecord(x) && x.url === 'urn:medgit:ext:form') : [];
+      if (forms.length > 1) return bad(`entry[${i}] has more than one form extension`);
+      const formExt: unknown = forms[0];
+      let form: DoseForm | undefined;
+      if (formExt !== undefined) {
+        const v = isRecord(formExt) ? formExt.valueString : undefined;
+        if (typeof v !== 'string' || !Object.prototype.hasOwnProperty.call(FORM_TEXTS, v)) return bad(`entry[${i}] has a form that is not a MedGit form word`);
+        form = v as DoseForm;
+      }
+      let route: Route | undefined;
+      if (Array.isArray(res.dosage) && res.dosage.slice(1).some((d: unknown) => isRecord(d) && d.route !== undefined)) {
+        return bad(`entry[${i}] has a route outside dosage[0]`);
+      }
+      if (isRecord(dosage) && dosage.route !== undefined) {
+        const rc = dosage.route;
+        const coding: unknown = isRecord(rc) && Array.isArray(rc.coding) && rc.coding.length === 1 ? rc.coding[0] : undefined;
+        const code = isRecord(coding) && coding.system === 'urn:medgit:route' ? coding.code : undefined;
+        // As written by toFhirBundle: one coding whose display and the route text are the same word as the code.
+        const written = typeof code === 'string' && isRecord(coding) && coding.display === code && isRecord(rc) && rc.text === code;
+        if (!written || !Object.prototype.hasOwnProperty.call(ROUTE_TEXTS, code)) return bad(`entry[${i}] has a route that is not a MedGit route word`);
+        route = code as Route;
+      }
+      out.push({ drugKey, displayName, strength, frequency, status, ...(form !== undefined ? { form } : {}), ...(route !== undefined ? { route } : {}), flags: [] });
     }
     return ok(out);
   } catch {

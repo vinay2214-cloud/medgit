@@ -56,7 +56,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Golden: `tests/golden/route-form-history.test.ts`; exact-text marker tests for `amoxicillin-cap::FORM` and `salbutamol-inhaler::ROUTE`.
   - _Requirements: 5.1, 5.2, 5.7_
 
-- [ ] 9. Case file and FHIR
+- [x] 9. Case file and FHIR
   - Extend the case-file guards and exporter, `toFhirBundle` and `fromFhirBundle`.
   - Golden: legacy fixture imports and `verifyChain` passes; new FHIR case on the decided fixture; existing FHIR and case-file goldens unchanged.
   - Note (human decision, 26 Nov 2026): the case-file part (guards and exporter for entry `form` and `route` and raw `route`, the legacy fixture golden) moved to step 6a, before task 6. What is left here is FHIR (`toFhirBundle`, `fromFhirBundle`) and a final check that the step 6a case-file tests still pass.
