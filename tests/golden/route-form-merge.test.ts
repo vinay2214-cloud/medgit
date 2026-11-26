@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import routeForm from '../../data/scenarios/route-form.json';
 import {
-  applyResolutions,
   formatFormRoute,
   mergeSources,
   normaliseSourceList,
   replayPriorCommits,
-  validateResolution,
   type Commit,
   type Conflict,
-  type ConflictId,
   type MergeResult,
   type PriorCommit,
   type RawSourceList,
-  type Resolution,
 } from '@core';
 import { formulary } from '../helpers/data';
 
@@ -130,28 +126,6 @@ describe('golden: route-form merge', () => {
     for (const b of bases) expect(merged(lists, b).conflicts).toEqual(none.conflicts);
   });
 
-  // Interim guard until task 7 adds choose and custom on FORM and ROUTE (requirements 4.1 to 4.4).
-  // Validates: route-form-compare 4.5, 3.5
-  it('until task 7 a FORM or ROUTE conflict takes only escalation; nothing is written and the list cannot be signed off', () => {
-    const m = merged();
-    const at = '2026-11-20T09:00:00Z';
-    const ask = (existing: Resolution[], conflictId: string, decision: Resolution['decision'], role: 'clinician' | 'pharmacist' = 'pharmacist') =>
-      validateResolution(m, existing, { conflictId: conflictId as ConflictId, decision, reasonCode: decision.type === 'escalate' ? 'NEEDS_PHARMACIST_REVIEW' : 'PER_DISCHARGE_SUMMARY', by: { role }, at });
-    for (const id of ['amoxicillin-cap::FORM', 'salbutamol-inhaler::ROUTE']) {
-      expect(ask([], id, { type: 'choose', source: 'hospital' }).ok, id).toBe(false);
-      expect(ask([], id, { type: 'custom', value: 'stopped' }), id).toMatchObject({ ok: false, error: { code: 'INVALID_DECISION' } });
-      expect(ask([], id, { type: 'custom', value: 'tablet' } as unknown as Resolution['decision']).ok, id).toBe(false);
-    }
-    const esc = ask([], 'amoxicillin-cap::FORM', { type: 'escalate' }, 'clinician');
-    expect(esc.ok).toBe(true);
-    if (!esc.ok) return;
-    expect(ask([esc.value], 'amoxicillin-cap::FORM', { type: 'choose', source: 'hospital' }).ok).toBe(false);
-    // A forged event (for example from a file) is ignored by the draft, not applied.
-    const forged: Resolution = { seq: 2, conflictId: 'amoxicillin-cap::FORM', decision: { type: 'custom', value: 'stopped' }, reasonCode: 'CLINICAL_JUDGEMENT', by: { role: 'pharmacist' }, at };
-    const draft = applyResolutions(m, [esc.value, forged]);
-    expect(draft.states['amoxicillin-cap::FORM']).toBe('escalated');
-    expect(draft.pendingDrugKeys).toContain('amoxicillin-cap');
-    expect(draft.entries.map((e) => e.drugKey)).not.toContain('amoxicillin-cap');
-    expect(draft.canCommit).toBe(false);
-  });
+  // The task 6 interim guard test (FORM and ROUTE took only escalation) was replaced in task 7 by the
+  // requirement 4.x decision table in tests/golden/route-form-decisions.test.ts.
 });

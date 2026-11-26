@@ -206,6 +206,7 @@ const UNITS: readonly Unit[] = ['mg', 'mcg', 'ml', 'iu'];
 const FLAGS: readonly EntryFlag[] = ISSUE_CODES.filter((c): c is EntryFlag => c !== 'DUPLICATE_DRUG');
 const DOSE_FORMS = Object.keys(FORM_TEXTS) as DoseForm[];
 const ROUTES = Object.keys(ROUTE_TEXTS) as Route[];
+const CUSTOM_WORDS: readonly (Status | DoseForm | Route)[] = [...STATUSES, ...DOSE_FORMS, ...ROUTES];
 const REASONS: readonly ReasonCode[] = ['VERIFIED_WITH_PRESCRIBER', 'CONFIRMED_WITH_PATIENT', 'PER_DISPENSING_RECORD', 'PER_DISCHARGE_SUMMARY', 'CLINICAL_JUDGEMENT', 'NEEDS_PHARMACIST_REVIEW'];
 // Every conflict kind (route-form-compare adds FORM and ROUTE), so a resolution on any conflict round-trips.
 const CONFLICT_ID = new RegExp(`^.+::(${Object.keys(KIND_ORDER).join('|')})$`);
@@ -265,7 +266,9 @@ function decision(v: unknown, path: string): Decision {
       return { type: 'choose', source: text(r.source, `${path}.source`) };
     case 'custom': {
       const value = r.value;
-      if (typeof value === 'string') return { type: 'custom', value: oneOf(value, STATUSES, `${path}.value`) };
+      // [route-form-compare] task 7: a status, DoseForm or Route word, exactly as written (no folding or synonyms).
+      // Whether it fits its conflict's kind is checked by the replay (`fitsConflictKind`) and by the draft.
+      if (typeof value === 'string') return { type: 'custom', value: oneOf(value, CUSTOM_WORDS, `${path}.value`) };
       const vr = rec(value, `${path}.value`);
       return { type: 'custom', value: 'values' in vr ? strength(vr, `${path}.value`) : frequency(vr, `${path}.value`) };
     }

@@ -5,6 +5,8 @@
 
 import { err, ok, type ResolveError, type ResolveErrorCode, type Result } from './errors';
 import { cloneEntry, fieldOfKind, KIND_ORDER, templateEntry, type FieldKind } from './merge';
+import { FORM_TEXTS, parseForm } from './normalise/form';
+import { parseRoute, ROUTE_TEXTS } from './normalise/route';
 import { compareCodeUnits } from './text';
 import type {
   Commit,
@@ -12,6 +14,7 @@ import type {
   ConflictId,
   ConflictState,
   Decision,
+  DoseForm,
   Draft,
   EffectiveResolution,
   Frequency,
@@ -19,6 +22,7 @@ import type {
   MergeResult,
   ReasonCode,
   Resolution,
+  Route,
   Status,
   Strength,
 } from './types';
@@ -61,21 +65,27 @@ export function isValidStatus(v: unknown): v is Status {
   return typeof v === 'string' && STATUSES.includes(v);
 }
 
+/**
+ * [route-form-compare] A custom FORM value is a `DoseForm` word (requirement 4.2): one of the words of
+ * section 2a, which the section 2a reader also reads as exactly that word. "Tablet", "tabs" or "oral" are
+ * not words for a FORM conflict, and nothing is folded, trimmed or mapped into one.
+ */
+export function isValidDoseForm(v: unknown): v is DoseForm {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(FORM_TEXTS, v) && parseForm(v).form === v;
+}
+
+/** [route-form-compare] A custom ROUTE value is a `Route` word, read as itself by section 2a (requirement 4.2). */
+export function isValidRoute(v: unknown): v is Route {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(ROUTE_TEXTS, v) && parseRoute(v).route === v;
+}
+
+/** Whether a custom value fits the field of this kind. A value never fits another field's kind. */
 export function isValidCustomValue(kind: FieldKind, value: unknown): boolean {
   if (kind === 'DOSE') return isValidStrength(value);
   if (kind === 'FREQUENCY') return isValidFrequency(value);
   if (kind === 'STATUS') return isValidStatus(value);
-  // [route-form-compare] FORM and ROUTE custom values arrive in task 7 (requirement 4.2). Until then no value
-  // is valid, so a status word can never be accepted as a form or route.
-  return false;
-}
-
-/**
- * [route-form-compare] Until task 7 (requirements 4.1 to 4.4) a FORM or ROUTE conflict accepts only
- * `escalate`. It stays open, so its drug stays pending and no form or route is ever written by a decision.
- */
-function formRoutePending(kind: Conflict['kind']): boolean {
-  return kind === 'FORM' || kind === 'ROUTE';
+  if (kind === 'FORM') return isValidDoseForm(value);
+  return isValidRoute(value);
 }
 
 function isClaimant(conflict: Conflict, source: string): boolean {
@@ -92,9 +102,6 @@ function decisionKindProblem(kind: Conflict['kind'], id: string, decision: Decis
     return { code: 'INVALID_DECISION', message: `${String(t)} is not allowed on a missing-medicine conflict` };
   }
   if (t === 'escalate') return null;
-  if (formRoutePending(kind)) {
-    return { code: 'INVALID_DECISION', message: `${String(t)} on a ${kind} conflict is not available yet` };
-  }
   if (t === 'choose') {
     const source = (decision as { source?: unknown }).source;
     if (typeof source !== 'string') return { code: 'NOT_A_CLAIMANT', message: `${String(source)} has no claim on ${id}` };
@@ -287,19 +294,41 @@ export function cloneDecision(d: Decision): Decision {
   return { type: d.type };
 }
 
-/** Value a decided field conflict gives the field. */
-function decidedValue(conflict: Conflict, decision: Decision): MedEntry[keyof MedEntry] | undefined {
-  if (conflict.kind === 'OMISSION') return undefined;
+/**
+ * Write the decided value of a field conflict into the drafted entry, only into the field of the conflict's
+ * kind. `choose` takes the chosen claimant's value; for form and route a claimant that does not state one
+ * leaves the key absent (route-form-compare 4.3), whatever the template entry held. `custom` takes the
+ * typed value, already checked against this kind. `escalate` writes nothing.
+ */
+function writeDecided(entry: MedEntry, conflict: Conflict, decision: Decision): void {
+  if (conflict.kind === 'OMISSION') return;
   const field = fieldOfKind(conflict.kind);
+  let source: MedEntry | undefined;
+  // `acceptedEvents` has already discarded decisions invalid for the conflict, so the throws below are
+  // programmer errors: they never fall back to the first listing source's value.
   if (decision.type === 'choose') {
-    const entry = conflict.claims.find((c) => c.source === decision.source)?.entry;
-    return entry ? cloneEntry(entry)[field] : undefined;
-  }
-  if (decision.type === 'custom') {
+    const claimed = conflict.claims.find((c) => c.source === decision.source)?.entry;
+    if (!claimed) throw new Error(`writeDecided: ${decision.source} has no claim on ${conflict.id}`);
+    source = cloneEntry(claimed);
+  } else if (decision.type === 'custom') {
     const copy = cloneDecision(decision);
-    return copy.type === 'custom' ? copy.value : undefined;
-  }
-  return undefined;
+    const v = copy.type === 'custom' ? copy.value : undefined;
+    if (field === 'strength' && isValidStrength(v)) entry.strength = v;
+    else if (field === 'frequency' && isValidFrequency(v)) entry.frequency = v;
+    else if (field === 'status' && isValidStatus(v)) entry.status = v;
+    else if (field === 'form' && isValidDoseForm(v)) entry.form = v;
+    else if (field === 'route' && isValidRoute(v)) entry.route = v;
+    else throw new Error(`writeDecided: the custom value does not fit ${conflict.id}`);
+    return;
+  } else return;
+  if (field === 'strength') entry.strength = source.strength;
+  else if (field === 'frequency') entry.frequency = source.frequency;
+  else if (field === 'status') entry.status = source.status;
+  else if (field === 'form') {
+    if (source.form === undefined) delete entry.form;
+    else entry.form = source.form;
+  } else if (source.route === undefined) delete entry.route;
+  else entry.route = source.route;
 }
 
 /**
@@ -347,15 +376,8 @@ export function applyResolutions(merge: MergeResult, resolutions: Resolution[]):
     if (listed.length === 0) continue;
     const entry = templateEntry(listed);
     for (const c of conflicts) {
-      if (c.kind === 'OMISSION') continue;
       const d = eff.get(c.id);
-      const value = d ? decidedValue(c, d.decision) : undefined;
-      if (value === undefined) continue;
-      const field = fieldOfKind(c.kind);
-      if (field === 'strength') entry.strength = value as Strength | null;
-      else if (field === 'frequency') entry.frequency = value as Frequency | null;
-      else if (field === 'status') entry.status = value as Status;
-      // form, route: no decision reaches here before task 7 (formRoutePending), so nothing is written.
+      if (d) writeDecided(entry, c, d.decision);
     }
     entries.push(entry);
   }

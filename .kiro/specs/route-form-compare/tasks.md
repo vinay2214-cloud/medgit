@@ -42,12 +42,13 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Note (human decision, 26 Nov 2026): the case-file part of task 9 moved forward to step 6a, done before this task: `exportCaseFile` and `importCaseFile` carry entry `form` and `route` and raw `route`, absent stays absent, and the round-trip tripwire in `tests/golden/casefile.test.ts` must stay green at every commit from now on. When `ConflictKind` gains FORM and ROUTE here, widen the case-file `CONFLICT_ID` check too, with a round-trip golden holding a resolution on a `::FORM` and a `::ROUTE` conflict.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
 
-- [ ] 7. Decisions and draft
+- [x] 7. Decisions and draft
   - Extend `validateResolution`, `isValidCustomValue` and `applyResolutions` per design.md.
   - Golden: `tests/golden/route-form-decisions.test.ts` with the fixed decision table.
   - Note (human decision, 25 Nov 2026, moved from task 3): widen the custom `Decision` value with `DoseForm` and `Route` here, in the task that first produces it, with its golden tests.
   - Note (step 6a follow-up, 26 Nov 2026): the case-file import of a `custom` string value accepts statuses only; widen it to `DoseForm` and `Route` words in this task, with a round-trip golden holding `custom` on a `::FORM` and a `::ROUTE` conflict.
   - Note (task 6, 26 Nov 2026): task 6 added an interim fail-closed guard (`formRoutePending` in `resolve.ts`: FORM and ROUTE conflicts accept only `escalate`; `isValidCustomValue` is false for them) and its test in `tests/golden/route-form-merge.test.ts`. Delete the guard here and replace that test with the requirement 4.x decision table; do not loosen it in place. The decision strip shows no choose or custom options for FORM and ROUTE until task 12.
+  - Note (human decision, 26 Nov 2026, replaces the last sentence above): task 7 also adds the DecisionStrip inputs from design.md for FORM and ROUTE (one choice per claimant, and a custom value from the vocabulary in a shadcn Select with copy-deck labels). Task 12 keeps cells, pills, accessible names, the Problems panel, the limits note and the route-form e2e. The select has no placeholder text because the copy deck has no row for one.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
 - [ ] 8. History, markers

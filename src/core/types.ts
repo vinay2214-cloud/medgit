@@ -184,7 +184,7 @@ export type Decision =
   | { type: 'include' }
   | { type: 'exclude' }
   | { type: 'choose'; source: SourceId }
-  | { type: 'custom'; value: Strength | Frequency | Status }
+  | { type: 'custom'; value: Strength | Frequency | Status | DoseForm | Route } // DoseForm, Route: [route-form-compare] task 7
   | { type: 'escalate' };
 
 export interface Actor {

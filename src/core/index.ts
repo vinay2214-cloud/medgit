@@ -47,6 +47,8 @@ export {
   validateResolution,
   applyResolutions,
   effectiveResolutions,
+  isValidDoseForm,
+  isValidRoute,
   escalationProblem,
   replayEscalations,
   fitsConflictKind,

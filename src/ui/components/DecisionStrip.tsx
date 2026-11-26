@@ -6,14 +6,22 @@
 import { useId, useState } from 'react';
 import { UserRoundCheck } from 'lucide-react';
 import {
+  FORM_TEXTS,
   isValidCustomValue,
+  isValidDoseForm,
+  isValidRoute,
+  isValidStatus,
   NOTE_MAX,
   REASON_CODES,
+  ROUTE_TEXTS,
   type ConflictId,
+  type ConflictKind,
   type Decision,
+  type DoseForm,
   type Frequency,
   type ReasonCode,
   type Resolution,
+  type Route,
   type Status,
   type Strength,
   type Unit,
@@ -26,6 +34,7 @@ import type { UiError } from '../state/types';
 import { KindPill, SourceChip } from './Primitives';
 import { Button } from './ui/button';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
 
 export interface StripProps {
@@ -38,6 +47,10 @@ export interface StripProps {
 }
 
 const HUMAN_REASONS = REASON_CODES.filter((r) => r !== 'NEEDS_PHARMACIST_REVIEW');
+// Vocabulary order of docs/MERGE_SEMANTICS.md section 2a.
+const DOSE_FORM_WORDS = Object.keys(FORM_TEXTS) as DoseForm[];
+const ROUTE_WORDS = Object.keys(ROUTE_TEXTS) as Route[];
+type CustomValue = Extract<Decision, { type: 'custom' }>['value'];
 const inputCls = 'h-10 w-full rounded-[var(--radius-cell)] border border-line-strong bg-surface px-3 text-body text-ink';
 
 function fieldValue(view: StripView, entry: NonNullable<StripView['conflict']['claims'][number]['entry']>): string {
@@ -64,12 +77,43 @@ function describeDecision(view: StripView, d: Decision): string {
       const entry = view.conflict.claims.find((c) => c.source === d.source)?.entry;
       return copy.strip.use(label, entry ? fieldValue(view, entry) : '');
     }
-    case 'custom': {
-      const v = d.value;
-      const text = typeof v === 'string' ? showStatus(v) : 'values' in v ? showStrength(v) : showFrequency(v);
-      return `${copy.merged.manual}: ${text ?? ''}`;
-    }
+    case 'custom':
+      return `${copy.merged.manual}: ${customText(view.conflict.kind, d.value) ?? ''}`;
   }
+}
+
+/** Display text of a custom value, read by the conflict's kind, so a word is never shown as another field. */
+function customText(kind: ConflictKind, v: CustomValue): string | null {
+  if (typeof v !== 'string') return 'values' in v ? showStrength(v) : showFrequency(v);
+  if (kind === 'FORM') return isValidDoseForm(v) ? copy.form[v] : null;
+  if (kind === 'ROUTE') return isValidRoute(v) ? copy.route[v] : null;
+  return isValidStatus(v) ? showStatus(v) : null;
+}
+
+/** [route-form-compare] Custom FORM or ROUTE value: picked from the vocabulary with its copy-deck label, never typed. */
+function WordInput({ kind, onChange, describedBy }: { kind: 'FORM' | 'ROUTE'; onChange: (v: DoseForm | Route | null) => void; describedBy: string }) {
+  const id = useId();
+  const words: readonly (DoseForm | Route)[] = kind === 'FORM' ? DOSE_FORM_WORDS : ROUTE_WORDS;
+  const label = (w: DoseForm | Route) => (kind === 'FORM' ? copy.form[w as DoseForm] : copy.route[w as Route]);
+  return (
+    <div className="flex flex-col gap-1 mt-2">
+      <label id={`${id}-label`} className="text-small text-ink">
+        {copy.kind[kind]}
+      </label>
+      <Select onValueChange={(v) => onChange(kind === 'FORM' ? (isValidDoseForm(v) ? v : null) : isValidRoute(v) ? v : null)}>
+        <SelectTrigger data-testid={kind === 'FORM' ? 'custom-form' : 'custom-route'} aria-labelledby={`${id}-label`} aria-describedby={describedBy}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {words.map((w) => (
+            <SelectItem key={w} value={w} data-testid={`custom-word-${w}`}>
+              {label(w)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
 }
 
 /** Typed input for "Enter a different value". Returns null while the value is not valid. */
@@ -132,7 +176,7 @@ function ValueInput({ kind, onChange, describedBy, invalid }: { kind: 'DOSE' | '
 export function DecisionStrip({ view, error, onResolve, onUndo, onSelectConflict, headingLevel = 'h2' }: StripProps) {
   // Form state resets when the conflict changes (the parent keys this component by conflict id).
   const [choice, setChoice] = useState<string>('');
-  const [custom, setCustom] = useState<Strength | Frequency | Status | null>(null);
+  const [custom, setCustom] = useState<CustomValue | null>(null);
   const [reason, setReason] = useState<ReasonCode | ''>('');
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
@@ -235,18 +279,22 @@ export function DecisionStrip({ view, error, onResolve, onUndo, onSelectConflict
                 <Option value="include" testId="option-include" label={copy.strip.include} />
                 <Option value="exclude" testId="option-exclude" label={copy.strip.exclude} />
               </>
-            ) : field === 'DOSE' || field === 'FREQUENCY' || field === 'STATUS' ? (
+            ) : (
               <>
                 {listing.map((c) => (
                   <Option key={c.source} value={`choose:${c.source}`} testId={`option-choose-${c.source}`} label={copy.strip.use(sourceLabel(c.source), c.entry ? fieldValue(view, c.entry) : '')} />
                 ))}
                 <Option value="custom" testId="option-custom" label={copy.strip.custom} />
               </>
-            ) : null /* [route-form-compare] FORM and ROUTE: only escalation until tasks 7 and 12 */}
+            )}
           </RadioGroup>
-          {choice === 'custom' && (field === 'DOSE' || field === 'FREQUENCY' || field === 'STATUS') && (
+          {choice === 'custom' && field !== null && (
             <div id={ids.custom}>
-              <ValueInput kind={field} onChange={(v) => { setCustom(v); setTouched(true); }} describedBy={ids.err} invalid={touched && customInvalid} />
+              {field === 'FORM' || field === 'ROUTE' ? (
+                <WordInput kind={field} onChange={(v) => { setCustom(v); setTouched(true); }} describedBy={ids.err} />
+              ) : (
+                <ValueInput kind={field} onChange={(v) => { setCustom(v); setTouched(true); }} describedBy={ids.err} invalid={touched && customInvalid} />
+              )}
               {customInvalid && touched && (
                 <p id={ids.err} className="text-small text-conflict mt-1" role="alert">
                   {copy.err.INVALID_DECISION}

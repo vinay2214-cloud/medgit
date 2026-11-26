@@ -117,16 +117,25 @@ describe('golden: case file', () => {
     expect(file.sources[0]?.items.map((i) => i.route ?? '-')).toEqual(['-', '-', 'inhaled', 'nasal']);
   });
 
-  // Validates: interop-export 1.1, route-form-compare 5.3
-  it('working resolutions on FORM and ROUTE conflicts round-trip (escalation; choose and custom from task 7)', () => {
+  // Validates: interop-export 1.1, route-form-compare 5.3, 4.1, 4.2
+  it('working resolutions on FORM and ROUTE conflicts round-trip: escalation, choose and custom', () => {
     const sc = scenarios.find((s) => s.id === 'route-form');
     if (!sc) throw new Error('route-form scenario missing');
     const m = mergeSources(sc.sources.map((s) => normaliseSourceList(s, formulary).list), null);
     if (!m.ok) throw new Error(m.error.code);
     const resolutions: Resolution[] = [];
-    for (const conflictId of ['amoxicillin-cap::FORM', 'salbutamol-inhaler::ROUTE'] as const) {
-      const r = validateResolution(m.value, resolutions, { conflictId, decision: { type: 'escalate' }, reasonCode: 'NEEDS_PHARMACIST_REVIEW', note: 'Check the form.', by: { role: 'clinician', name: 'Demo Clinician' }, at: '2026-11-20T09:00:00Z' });
-      if (!r.ok) throw new Error(r.error.code);
+    const steps: [Resolution['conflictId'], Resolution['decision'], 'clinician' | 'pharmacist'][] = [
+      ['amoxicillin-cap::FORM', { type: 'escalate' }, 'clinician'],
+      ['salbutamol-inhaler::ROUTE', { type: 'escalate' }, 'clinician'],
+      ['amoxicillin-cap::FORM', { type: 'custom', value: 'oral-suspension' }, 'pharmacist'],
+      ['salbutamol-inhaler::ROUTE', { type: 'choose', source: 'pharmacy' }, 'pharmacist'],
+      ['omeprazole-cap::ROUTE', { type: 'custom', value: 'sublingual' }, 'clinician'],
+      ['paracetamol-tab::FORM', { type: 'choose', source: 'gp' }, 'clinician'],
+    ];
+    for (const [conflictId, decision, role] of steps) {
+      const reasonCode = decision.type === 'escalate' ? 'NEEDS_PHARMACIST_REVIEW' : 'PER_DISPENSING_RECORD';
+      const r = validateResolution(m.value, resolutions, { conflictId, decision, reasonCode, note: 'Check the form.', by: { role, name: 'Demo' }, at: '2026-11-20T09:00:00Z' });
+      if (!r.ok) throw new Error(`${conflictId}: ${r.error.code}`);
       resolutions.push(r.value);
     }
     const state: CaseState = { scenarioId: sc.id, patient: sc.patient, syntheticNotice: sc.syntheticNotice, rawSources: sc.sources, history: [], resolutions };
@@ -134,6 +143,11 @@ describe('golden: case file', () => {
     expect(importCaseFile(text)).toEqual({ ok: true, value: state });
     const bad = text.replace('"amoxicillin-cap::FORM"', '"amoxicillin-cap::SHAPE"');
     expect(importCaseFile(bad)).toEqual({ ok: false, error: { code: 'CASEFILE_INVALID', message: 'resolutions[0].conflictId is not valid' } });
+    // A custom word is read exactly as written: no case folding, no synonym, no padding.
+    for (const word of ['Oral-suspension', 'suspension', ' sublingual', 'sl', 'nasal', '']) {
+      const forged = text.replace('"value": "oral-suspension"', `"value": ${JSON.stringify(word)}`).replace('"value": "sublingual"', `"value": ${JSON.stringify(word)}`);
+      expect(importCaseFile(forged), word).toEqual({ ok: false, error: { code: 'CASEFILE_INVALID', message: 'resolutions[2].decision.value is not valid' } });
+    }
   });
 
   // Validates: route-form-compare 5.4
