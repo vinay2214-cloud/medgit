@@ -51,7 +51,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Note (human decision, 26 Nov 2026, replaces the last sentence above): task 7 also adds the DecisionStrip inputs from design.md for FORM and ROUTE (one choice per claimant, and a custom value from the vocabulary in a shadcn Select with copy-deck labels). Task 12 keeps cells, pills, accessible names, the Problems panel, the limits note and the route-form e2e. The select has no placeholder text because the copy deck has no row for one.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
-- [ ] 8. History, markers
+- [x] 8. History, markers
   - Extend `diffCommits`, the blame value comparison and `renderMarkers`.
   - Golden: `tests/golden/route-form-history.test.ts`; exact-text marker tests for `amoxicillin-cap::FORM` and `salbutamol-inhaler::ROUTE`.
   - _Requirements: 5.1, 5.2, 5.7_
