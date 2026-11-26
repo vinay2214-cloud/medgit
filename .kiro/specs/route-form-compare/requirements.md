@@ -67,7 +67,7 @@ Cross-spec note: `submission-polish` 1.1 says the limits note states that route 
 #### Acceptance Criteria
 1. THE function `diffCommits` SHALL report a change of form or route as a `changed` item with field `form` or `route` and `from` and `to` as value strings, in the field order strength, frequency, status, form, route.
 2. THE function `blame` SHALL treat a change of form or route as a change of the line.
-3. THE case file export SHALL include `form` and `route` on commit entries when stated and the raw `route` on raw items when present, and `importCaseFile` SHALL return an equal state for any exported state.
+3. THE case file export SHALL include `form` and `route` on commit entries when stated and the raw `route` on raw items when present, and `importCaseFile` SHALL return an equal state for any exported state whose resolutions follow merge-engine requirement 7.2 (interop-export 2.1).
 4. THE function `importCaseFile` SHALL accept entries and raw items with or without `form` and `route`, SHALL keep them absent when absent, SHALL return `CASEFILE_INVALID` for an entry `form` or `route` that is not a vocabulary word or a raw `route` that is not a string, and SHALL import the legacy fixture `tests/fixtures/casefile-legacy-hero.json` with a chain that verifies.
 5. THE function `toFhirBundle` SHALL export a stated form as an extension with url `urn:medgit:ext:form` and `valueString` the form word, and a stated route as `dosage[0].route` with one coding (system `urn:medgit:route`, code the route word) and `text` the route word, and SHALL omit each when not stated.
 6. THE function `fromFhirBundle` SHALL return, for a bundle `toFhirBundle` produced, entries with the same form and route as the commit, absent where absent.

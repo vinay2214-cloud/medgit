@@ -22,8 +22,8 @@ Priority: requirements 1 to 3 are **ship**. Requirement 4 (FHIR import) is **cut
 **User Story:** As a user, I want to load a saved case file, with clear errors when it is wrong.
 
 #### Acceptance Criteria
-1. THE function `importCaseFile` SHALL return a `CaseState` equal to the exported state when given text produced by `exportCaseFile`.
-2. IF the text is longer than 2,000,000 characters, is not valid JSON, has a different schema, lacks a required field, has a field of the wrong type, or exceeds the limits (8 sources, 200 items per source, 100 commits, 500 resolutions), THEN THE function SHALL return `CASEFILE_INVALID` with a message naming the first problem.
+1. THE function `importCaseFile` SHALL return a `CaseState` equal to the exported state when given text produced by `exportCaseFile` from a state whose resolutions follow merge-engine requirement 7.2, that is, a state the engine can produce.
+2. IF the text is longer than 2,000,000 characters, is not valid JSON, has a different schema, lacks a required field, has a field of the wrong type, exceeds the limits (8 sources, 200 items per source, 100 commits, 500 resolutions), or holds a resolution that a clinician records while the conflict's effective decision is `escalate` (merge-engine requirement 7.2; the resolutions are replayed in `seq` order after the decisions carried from the head commit), THEN THE function SHALL return `CASEFILE_INVALID` with a message naming the first problem.
 3. THE function SHALL validate the shape of every raw source list, commit and resolution before returning, and SHALL NOT trust any field it has not checked.
 4. THE function SHALL NOT throw for any input string.
 5. THE function SHALL NOT reject a file merely because its commit chain fails verification; the caller shows the result of `verifyChain`.
