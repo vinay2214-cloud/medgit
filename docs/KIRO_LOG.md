@@ -421,6 +421,15 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 ### Blame line label from the copy deck (review-ui 9.4, 9.5, 16.2)
 - `HistoryView.tsx`: each "Last changed" line now reads `copy.history.lastChangedIn` ("Last changed in {id}"). The deck string is split once at its `{id}` slot, so the short id sits alone in the existing `<code data-testid="blame-commit-…">`, which keeps the mono font and is copyable as text. The "Decided in …" or "Agreed by all sources" text follows in its own span after a space, with no joining punctuation.
 - Test first: a new case in `tests/ui/signoff-form-route.test.tsx` failed on the old code (received "1602990 Agreed by all sources"). It checks the exact text of three Hero lines, including the blamed and decided commits from `expectedAfterDemoScript.blame`, and that the `<code>` holds only the id. `e2e/route-form.spec.ts` checks "Last changed in <id> Decided in" on omeprazole. `e2e/hero.spec.ts` is unchanged and passes: `blame-commit-<key>` still holds only the id.
+### No transitions outside the seam (review-ui 5.3, 5.6, 15.4; project-bootstrap 3.8)
+- Class-only edits to generated primitives: `transition-colors` removed from `ui/button.tsx` and from the three item classes in `ui/dropdown-menu.tsx`, and `transition-all` removed from `ui/tabs.tsx`. The reduced-motion rule in `index.css` is unchanged.
+- Test first: `e2e/toggle-motion.spec.ts` gained a scan of every element on the Start view, Reconcile (Hero), the open theme menu, the open export menu and History (List tab). Any element with a non-zero transition duration fails, except the seam line. With reduced motion there is no exception, so the seam must be 0 too. The Kiro agent removed the classes one file at a time and reran after each, and the no-preference run failed each time:
+  - Old code: 7 buttons at 0.15s on the Start view (`scenario-open-*`, `import-button`, `theme-menu`, `export-menu`).
+  - After the button fix: `theme-system`, `theme-light` and `theme-dark` at 0.15s.
+  - After the menu fix: `tab-changes`, `tab-list` and `tab-decisions` at `all 0.15s`.
+  - After the tabs fix: 4 of 4 passed. The reduced-motion runs passed every time, as expected.
+- `e2e/route-form.spec.ts` no longer waits 400 ms for the tab fade before the `history-decisions` capture.
+- Not changed, flagged: these are CSS animations, not transitions, and were outside this item. The dropdown and tooltip content (`animate-in`, fade and zoom), the dialog (`duration-200` fade and zoom), and the sheet (`duration-500` open, `duration-300` close; DESIGN_SYSTEM gives the drawer 200 ms). Reduced motion sets them all to 0.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

@@ -462,8 +462,6 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('decision-amoxicillin-cap::FORM')).toBeVisible();
       await expect(page.getByTestId('tab-list')).toHaveAttribute('data-state', 'inactive');
       await page.mouse.move(0, 0);
-      // the shadcn tabs fade between states (transition-all, flagged); capture after it ends
-      await page.waitForTimeout(400);
       await page.screenshot({ path: `e2e/__screens__/route-form-history-decisions-${w}-${theme}.png`, fullPage: true });
     });
   }
