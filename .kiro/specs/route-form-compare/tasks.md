@@ -66,26 +66,26 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Extend the generators as in design.md. Write P-RF1 to P-RF10 in `tests/properties/route-form.props.test.ts`, each with its `// Validates: route-form-compare x.y` comment.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.3, 4.4, 5.1, 5.2, 5.3, 5.6_
 
-- [ ] 11. Property audits (one per property; break the code in a scratch edit, watch the property fail and shrink, restore byte for byte, log it)
-  - [ ] 11.1 Audit P-RF1: skip `norm()` in the lookup.
+- [x] 11. Property audits (one per property; break the code in a scratch edit, watch the property fail and shrink, restore byte for byte, log it)
+  - [x] 11.1 Audit P-RF1: skip `norm()` in the lookup.
     - _Requirements: 1.2, 1.8_
-  - [ ] 11.2 Audit P-RF2: fill an absent form from the formulary.
+  - [x] 11.2 Audit P-RF2: fill an absent form from the formulary.
     - _Requirements: 1.1, 1.3, 1.4, 1.9_
-  - [ ] 11.3 Audit P-RF3: compare the form read with the formulary route.
+  - [x] 11.3 Audit P-RF3: compare the form read with the formulary route.
     - _Requirements: 1.5, 1.6_
-  - [ ] 11.4 Audit P-RF4: pass `raw.route` into `mapDrug`.
+  - [x] 11.4 Audit P-RF4: pass `raw.route` into `mapDrug`.
     - _Requirements: 1.7_
-  - [ ] 11.5 Audit P-RF5: treat an absent form as equal to any form.
+  - [x] 11.5 Audit P-RF5: treat an absent form as equal to any form.
     - _Requirements: 3.1, 3.2, 3.3, 3.5_
-  - [ ] 11.6 Audit P-RF6: compare forms against the first input source only.
+  - [x] 11.6 Audit P-RF6: compare forms against the first input source only.
     - _Requirements: 3.4, 3.6, 3.7_
-  - [ ] 11.7 Audit P-RF7: fill an open FORM conflict from the first claimant.
+  - [x] 11.7 Audit P-RF7: fill an open FORM conflict from the first claimant.
     - _Requirements: 4.3, 4.4_
-  - [ ] 11.8 Audit P-RF8: store not stated as `form: null`.
+  - [x] 11.8 Audit P-RF8: store not stated as `form: null`.
     - _Requirements: 2.3, 2.4_
-  - [ ] 11.9 Audit P-RF9: drop `route` in `exportCaseFile`.
+  - [x] 11.9 Audit P-RF9: drop `route` in `exportCaseFile`.
     - _Requirements: 5.3, 5.6_
-  - [ ] 11.10 Audit P-RF10: skip the route comparison in `diffCommits`.
+  - [x] 11.10 Audit P-RF10: skip the route comparison in `diffCommits`.
     - _Requirements: 5.1, 5.2_
 
 - [ ] 12. Interface

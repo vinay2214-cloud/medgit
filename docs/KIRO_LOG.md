@@ -256,6 +256,12 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Mutation: `strip.chooseRoute` row changed to "Choose a rout"; the copy-deck test (review-ui 16.2) failed with `strip.chooseRoute: "Choose a rout" -> "Choose a route"`, then passed after the restore. Git blob `14da16d` was the same before the mutation and after the restore. The SHA-256 taken "before" was run in parallel with the mutating edit and hashed the mutated file; recomputing the mutated text gave the same value, so the restore is byte for byte.
 - Checks: typecheck, lint, test (608 of 608), check-traceability `--strict`, check-compliance.
 - Hooks: no block and no hook output observed for any edit, including the protected files under the override.
+### route-form-compare task 11: property audits ticked (route-form-compare 1.1 to 1.9, 2.3, 2.4, 3.1 to 3.7, 4.3, 4.4, 5.1 to 5.3, 5.6)
+- Ticked task 11 and 11.1 to 11.10 from the audits logged under task 10. Each break named in 11.x made its property fail with a shrunk counterexample, and each file was restored byte for byte (SHA-256). No `src/core` or test file has changed since those audits: the only later commit (`c8b55aa`) touched `requirements.md`, `UX_SPEC.md`, `copy.ts` and this log.
+- Known gap, carried to the next entry: at the normaliser break site of 11.8, P-RF2 and P-RF3 failed but P-RF8 did not.
+- Checks: typecheck, lint, test (608 of 608), test:props at 100 runs (38 of 38), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (101 of 101). The legacy fixture imports and verifies.
+- Safety reviewer: not run; no file in `src/core` changed.
+- Hooks: no block and no hook output observed.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.
