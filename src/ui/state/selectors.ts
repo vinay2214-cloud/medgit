@@ -139,6 +139,26 @@ export type Provenance = { kind: 'agreed' } | { kind: 'decided'; reason: ReasonC
 export interface MergedLine {
   entry: MedEntry;
   provenance: Provenance;
+  /** [route-form-compare] whether the line shows the form and route words (review-ui 7.1) */
+  showFormRoute: boolean;
+}
+
+/**
+ * [route-form-compare] The sign-off line rule (review-ui 7.1, 9.3): show the form and route words when the entry
+ * states a form or route, or when the medicine had (Reconciled list) or the commit decided (History List) a FORM or
+ * ROUTE conflict. Without the second condition a medicine decided to "not stated" would show nothing.
+ */
+export function showsFormRoute(entry: Pick<MedEntry, 'form' | 'route'>, formOrRouteConflict: boolean): boolean {
+  return entry.form !== undefined || entry.route !== undefined || formOrRouteConflict;
+}
+
+const isFormOrRouteId = (drugKey: string, id: string): boolean => id === `${drugKey}::FORM` || id === `${drugKey}::ROUTE`;
+
+/** drugKeys for which the commit records a decision (not an escalation) on a FORM or ROUTE conflict, sorted. */
+export function formRouteDecidedKeys(commit: Pick<Commit, 'entries' | 'resolutions'>): string[] {
+  return commit.entries
+    .map((e) => e.drugKey)
+    .filter((k) => commit.resolutions.some((r) => r.decision.type !== 'escalate' && isFormOrRouteId(k, r.conflictId)));
 }
 
 export interface MergedView {
@@ -152,12 +172,14 @@ export function selectMergedLines(d: Derived): MergedView {
   const merge = d.merge;
   if (!draft || !merge) return { lines: [], waiting: [], excludedCount: 0 };
   const agreed = new Set(merge.clean.map((c) => c.entry.drugKey));
+  const formRouteConflict = new Set(merge.conflicts.filter((c) => c.kind === 'FORM' || c.kind === 'ROUTE').map((c) => c.drugKey));
   const lines = draft.entries.map((entry): MergedLine => {
-    if (agreed.has(entry.drugKey)) return { entry, provenance: { kind: 'agreed' } };
+    const showFormRoute = showsFormRoute(entry, formRouteConflict.has(entry.drugKey));
+    if (agreed.has(entry.drugKey)) return { entry, provenance: { kind: 'agreed' }, showFormRoute };
     const forDrug = draft.effective.filter((r) => r.conflictId.startsWith(`${entry.drugKey}::`) && r.decision.type !== 'escalate');
-    if (forDrug.some((r) => r.manual)) return { entry, provenance: { kind: 'manual' } };
+    if (forDrug.some((r) => r.manual)) return { entry, provenance: { kind: 'manual' }, showFormRoute };
     const first = forDrug[0];
-    return { entry, provenance: first ? { kind: 'decided', reason: first.reasonCode } : { kind: 'agreed' } };
+    return { entry, provenance: first ? { kind: 'decided', reason: first.reasonCode } : { kind: 'agreed' }, showFormRoute };
   });
   const names = new Map(merge.conflicts.map((c) => [c.drugKey, c.claims.find((x) => x.entry)?.entry?.displayName ?? c.drugKey]));
   return {
@@ -210,6 +232,8 @@ export interface HistoryView {
   selectedIndex: number;
   diff: CommitDiff | null;
   blame: BlameLine[];
+  /** [route-form-compare] drugKeys of the selected commit's List lines that show the form and route words (review-ui 9.3) */
+  formRouteKeys: string[];
 }
 
 export function selectHistoryView(state: Pick<AppState, 'history' | 'ui'>): HistoryView {
@@ -218,6 +242,8 @@ export function selectHistoryView(state: Pick<AppState, 'history' | 'ui'>): Hist
   const idx = Math.max(0, h.findIndex((c) => c.id === state.ui.historySelection));
   const selected = h.length ? (h[state.ui.historySelection ? idx : h.length - 1] ?? null) : null;
   const selectedIndex = selected ? h.indexOf(selected) : -1;
+  const decided = new Set(selected ? formRouteDecidedKeys(selected) : []);
+  const formRouteKeys = (selected?.entries ?? []).filter((e) => showsFormRoute(e, decided.has(e.drugKey))).map((e) => e.drugKey);
   return {
     log: log(h),
     chain: v.ok ? { ok: true } : { ok: false, index: v.error.index },
@@ -225,6 +251,7 @@ export function selectHistoryView(state: Pick<AppState, 'history' | 'ui'>): Hist
     selectedIndex,
     diff: selected ? diffCommits(h[selectedIndex - 1] ?? null, selected) : null,
     blame: selected ? blame(h.slice(0, selectedIndex + 1)) : [],
+    formRouteKeys,
   };
 }
 

@@ -48,6 +48,7 @@ In `merge.ts` add `equalWord(a?: string, b?: string) = a === b` (both undefined 
 - `StatePill` and the row accessible name builder gain the kinds `FORM` ("Form") and `ROUTE` ("Route").
 - `DecisionStrip` custom input for FORM and ROUTE is a labelled native `<select>` (like the frequency, status and reason inputs; `docs/DESIGN_SYSTEM.md` section 4), whose first option is the placeholder `strip.chooseForm` or `strip.chooseRoute` (no value) and whose other options are the vocabulary words with their copy-deck labels; no free text. Human decision after task 12: it replaced the shadcn `Select`, and `@radix-ui/react-select` was removed.
 - Problems panel: four new copy entries.
+- Reconciled list and History List lines (review-ui 7.1, 9.3, amended after task 12): `FormRouteWords` in `Primitives.tsx` shows both words on the line, each `cell.notStated` (italic) when absent, with sr-only field names. The line shows them when the entry states a form or route, or when the medicine has a FORM or ROUTE conflict (Reconciled list) or the commit decided one for it (History List); the rule is `showsFormRoute` in `state/selectors.ts`. The "Last changed" text is added under the same line.
 - Limits note: replace the text from submission-polish with `copy.notice.limits` below.
 
 ### Copy deck additions (need the human to add them to `docs/UX_SPEC.md` first)

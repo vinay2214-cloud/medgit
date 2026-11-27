@@ -11,7 +11,7 @@ import { cn } from '../lib/utils';
 import type { Counters, MergedView } from '../state/selectors';
 import type { BoardView, Filter, UiError } from '../state/types';
 import { segmentItem } from '../shell/Controls';
-import { KindPill, SeamLine, StatePill, type SeamState } from './Primitives';
+import { FormRouteWords, KindPill, SeamLine, StatePill, type SeamState } from './Primitives';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
@@ -69,11 +69,14 @@ export function MergedList({ view }: { view: MergedView }) {
         <p className="text-small text-ink-muted tabular-nums" data-testid="merged-sub">{copy.merged.sub(view.lines.length, view.waiting.length)}</p>
       </header>
       <ul className="divide-y divide-line">
-        {view.lines.map(({ entry, provenance }, i) => (
+        {view.lines.map(({ entry, provenance, showFormRoute }, i) => (
           <li key={entry.drugKey} data-testid={`merged-line-${entry.drugKey}`} className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2', i % 2 === 1 && 'bg-surface-2')}>
             <span className="flex-1 min-w-[12rem] font-semibold text-ink wrap-anywhere">{entry.displayName}</span>
-            <span className="text-data tabular-nums text-ink">
-              {[showStrength(entry.strength) ?? copy.cell.unreadable, showFrequency(entry.frequency) ?? copy.cell.unreadable, showStatus(entry.status)].join(', ')}
+            <span className="flex flex-col">
+              <span className="text-data tabular-nums text-ink">
+                {[showStrength(entry.strength) ?? copy.cell.unreadable, showFrequency(entry.frequency) ?? copy.cell.unreadable, showStatus(entry.status)].join(', ')}
+              </span>
+              {showFormRoute && <FormRouteWords entry={entry} testId={`merged-formroute-${entry.drugKey}`} />}
             </span>
             <span
               className={cn(

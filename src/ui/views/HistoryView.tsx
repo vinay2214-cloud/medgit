@@ -10,6 +10,7 @@ import { showFrequency, showStatus, showStrength, showTime, shortId } from '../f
 import { cn } from '../lib/utils';
 import { selectHistoryView } from '../state/selectors';
 import { useStore } from '../state/store';
+import { FormRouteWords } from '../components/Primitives';
 import { Button } from '../components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 
@@ -70,6 +71,7 @@ export function HistoryView() {
   const parent = selectedIndex > 0 ? (state.history[selectedIndex - 1] ?? null) : null;
   const nameOf = names(selected, parent);
   const blameByKey = new Map(view.blame.map((b) => [b.drugKey, b]));
+  const formRouteKeys = new Set(view.formRouteKeys);
 
   return (
     <div className="flex flex-col gap-4">
@@ -194,6 +196,7 @@ export function HistoryView() {
                           <span className="text-data tabular-nums text-ink">
                             {[showStrength(e.strength) ?? copy.cell.unreadable, showFrequency(e.frequency) ?? copy.cell.unreadable, showStatus(e.status)].join(', ')}
                           </span>
+                          {formRouteKeys.has(e.drugKey) && <FormRouteWords entry={e} testId={`list-formroute-${e.drugKey}`} className="self-center" />}
                         </span>
                         {lastChanged && b && (
                           <span className="text-small text-ink-muted" data-testid={`blame-${e.drugKey}`}>

@@ -191,7 +191,7 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('strip')).toHaveAttribute('data-conflict', 'salbutamol-inhaler::ROUTE');
   });
 
-  // Validates: route-form-compare 5.1, 6.1
+  // Validates: route-form-compare 5.1, 6.1, review-ui 7.1, 9.3, 9.4
   test('History shows a form and a route change between two sign-offs, in copy-deck words', async ({ page }) => {
     await openRouteForm(page);
     await decide(page, 'amoxicillin-cap', 'option-choose-hospital');
@@ -210,12 +210,29 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('reason-select')).toHaveValue('');
     await expect(page.getByTestId('apply')).toBeDisabled();
     await signOff(page, 'Reconcile forms and routes');
+    // the Reconciled list shows the decided form and route (review-ui 7.1)
+    const words = (testId: string) => page.getByTestId(testId).locator('[data-field]');
+    await expect(words('merged-formroute-amoxicillin-cap')).toHaveText(['Capsule', 'Not stated']);
+    await expect(words('merged-formroute-omeprazole-cap')).toHaveText(['Not stated', 'Oral']);
+    await expect(words('merged-formroute-metformin-tab')).toHaveText(['Tablet', 'Oral']);
+    await expect(page.getByTestId('merged-formroute-atorvastatin-tab')).toHaveCount(0);
     // a second look: change one form and one route, then sign off again
     await decide(page, 'amoxicillin-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
     await decide(page, 'omeprazole-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
     await signOff(page, 'Correct amoxicillin form and omeprazole route');
+    // GP states no route for omeprazole: decided to "not stated", so both words read "Not stated"
+    await expect(words('merged-formroute-omeprazole-cap')).toHaveText(['Not stated', 'Not stated']);
     await page.getByTestId('history-link').click();
     await expect(page.getByTestId('chain-status')).toHaveText('Chain verified');
+    // the History List and its "Last changed" lines show them too (review-ui 9.3, 9.4)
+    await page.getByTestId('tab-list').click();
+    await expect(words('list-formroute-amoxicillin-cap')).toHaveText(['Tablet', 'Not stated']);
+    await expect(words('list-formroute-omeprazole-cap')).toHaveText(['Not stated', 'Not stated']);
+    await page.getByTestId('toggle-last-changed').click();
+    await expect(page.getByTestId('blame-omeprazole-cap')).toBeVisible();
+    await expect(words('list-formroute-omeprazole-cap')).toHaveText(['Not stated', 'Not stated']);
+    await expect(page.getByTestId('list-formroute-atorvastatin-tab')).toHaveCount(0);
+    await page.getByTestId('tab-changes').click();
     const form = page.getByTestId('diff-changed-amoxicillin-cap-form');
     await expect(form).toContainText('form');
     await expect(form).toContainText('Capsule');

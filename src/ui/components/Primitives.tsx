@@ -4,7 +4,7 @@
  */
 import type { CSSProperties } from 'react';
 import { Check, CircleCheck, CircleSlash, TriangleAlert, UserRoundCheck } from 'lucide-react';
-import type { ConflictKind, ConflictState } from '@core';
+import type { ConflictKind, ConflictState, MedEntry } from '@core';
 import { copy } from '../copy';
 import { cn } from '../lib/utils';
 import type { RowState } from '../state/selectors';
@@ -48,6 +48,32 @@ export function KindPill({ kind, state, className }: { kind: ConflictKind; state
     <span className={cn(pillBase, s.cls, className)} data-kind={kind}>
       <Icon size={14} strokeWidth={2} aria-hidden="true" />
       {copy.kind[kind]}
+    </span>
+  );
+}
+
+/**
+ * [route-form-compare] The decided form and route words on a Reconciled list or History List line:
+ * both words, each "Not stated" (italic) when absent, each named for screen readers by its field.
+ * The caller decides whether the line shows them (selectors `showsFormRoute`).
+ * Validates: review-ui 7.1, 9.3
+ */
+export function FormRouteWords({ entry, testId, className }: { entry: Pick<MedEntry, 'form' | 'route'>; testId: string; className?: string }) {
+  const parts = [
+    { field: 'form' as const, name: copy.kind.FORM, text: entry.form === undefined ? null : copy.form[entry.form] },
+    { field: 'route' as const, name: copy.kind.ROUTE, text: entry.route === undefined ? null : copy.route[entry.route] },
+  ];
+  return (
+    <span className={cn('text-small text-ink-muted wrap-anywhere', className)} data-testid={testId}>
+      {parts.map((p, i) => (
+        <span key={p.field}>
+          {i > 0 && ', '}
+          <span className="sr-only">{p.name} </span>
+          <span data-field={p.field} className={cn(p.text === null && 'italic')}>
+            {p.text ?? copy.cell.notStated}
+          </span>
+        </span>
+      ))}
     </span>
   );
 }

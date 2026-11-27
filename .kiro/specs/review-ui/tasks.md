@@ -82,3 +82,11 @@ For every task that changes what the user sees: use the shadcn MCP and Context7 
 
 - [x] 17. Checkpoint
   - typecheck, lint, test, test:props, e2e, validate:data, build, check:compliance. Update `docs/KIRO_LOG.md`. Prepare for the demo recording (`docs/DEMO_AND_SUBMISSION.md`).
+
+- [ ] 18. Form and route on the sign-off screens, History field labels, blame label (amended contract after route-form-compare task 12)
+  - [x] 18.1 Decided form and route on the Reconciled list and History List lines (and so under "Last changed"), shown when the entry states a form or route or the medicine had (list) or the commit decided (History) a FORM or ROUTE conflict. Tests: `tests/ui/signoff-form-route.test.tsx`, `e2e/route-form.spec.ts`.
+    - _Requirements: 7.1, 9.3, 9.4_
+  - [ ] 18.2 History Changes field labels from `copy.history.field`.
+    - _Requirements: 9.3, 16.2_
+  - [ ] 18.3 The "Last changed" line label from `copy.history.lastChangedIn`, the id alone in its monospace `<code>`.
+    - _Requirements: 9.4, 9.5, 16.2_
