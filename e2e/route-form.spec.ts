@@ -191,7 +191,7 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('strip')).toHaveAttribute('data-conflict', 'salbutamol-inhaler::ROUTE');
   });
 
-  // Validates: route-form-compare 5.1, 6.1, review-ui 7.1, 9.3, 9.4
+  // Validates: route-form-compare 5.1, 6.1, review-ui 7.1, 9.3, 9.4, 16.2
   test('History shows a form and a route change between two sign-offs, in copy-deck words', async ({ page }) => {
     await openRouteForm(page);
     await decide(page, 'amoxicillin-cap', 'option-choose-hospital');
@@ -234,7 +234,8 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('list-formroute-atorvastatin-tab')).toHaveCount(0);
     await page.getByTestId('tab-changes').click();
     const form = page.getByTestId('diff-changed-amoxicillin-cap-form');
-    await expect(form).toContainText('form');
+    await expect(form.locator('span.text-small')).toHaveText('Form');
+    await expect(page.getByTestId('diff-changed-omeprazole-cap-route').locator('span.text-small')).toHaveText('Route');
     await expect(form).toContainText('Capsule');
     await expect(form).toContainText('Tablet');
     const route = page.getByTestId('diff-changed-omeprazole-cap-route');

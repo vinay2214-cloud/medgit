@@ -165,7 +165,7 @@ export function HistoryView() {
                         <span className="font-semibold text-ink">{nameOf.get(c.drugKey) ?? c.drugKey}</span>
                         {/* field, from, arrow and to stay on one line */}
                         <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                          <span className="text-small text-ink-muted">{c.field}</span>
+                          <span className="text-small text-ink-muted">{copy.history.field[c.field]}</span>
                           <span className={cn('tabular-nums', isNotStated(c.field, c.from) && 'italic text-ink-muted')}>{changeValue(c.field, c.from)}</span>
                           <ArrowRight size={16} aria-label="to" />
                           <span className={cn('tabular-nums', isNotStated(c.field, c.to) ? 'italic text-ink-muted' : 'font-semibold')}>{changeValue(c.field, c.to)}</span>

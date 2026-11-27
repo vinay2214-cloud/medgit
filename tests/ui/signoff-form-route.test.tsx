@@ -145,6 +145,32 @@ describe('review-ui: form and route on the History List and "Last changed" lines
     expect(words('list-formroute-atorvastatin-tab')).toBeNull();
   });
 
+  // Validates: review-ui 9.3, 16.2
+  it('the Changes tab labels each changed field with its copy-deck word (history.field.*)', () => {
+    const second: Action[] = [
+      resolve('amoxicillin-cap::FORM', { type: 'choose', source: 'gp' }, 'VERIFIED_WITH_PRESCRIBER'),
+      resolve('omeprazole-cap::ROUTE', { type: 'choose', source: 'gp' }, 'VERIFIED_WITH_PRESCRIBER'),
+    ];
+    render(
+      <StoreProvider initial={{ ...load('route-form', [...CASE_B, ...commit('First'), ...second, ...commit('Second')]), view: 'history' }}>
+        <HistoryView />
+      </StoreProvider>,
+    );
+    const label = (testId: string) => screen.getByTestId(testId).querySelector('span.text-small')?.textContent;
+    expect(label('diff-changed-amoxicillin-cap-form')).toBe('Form');
+    expect(label('diff-changed-omeprazole-cap-route')).toBe('Route');
+    cleanup();
+    const hero = scenarioById('hero');
+    if (!hero) throw new Error('no hero');
+    const demo = hero.demoScript.flatMap((st): Action[] => [{ type: 'SET_ROLE', role: st.role }, resolve(st.conflictId, st.decision, st.reasonCode)]);
+    render(
+      <StoreProvider initial={{ ...load('hero', [...demo, ...commit('Hero')]), view: 'history' }}>
+        <HistoryView />
+      </StoreProvider>,
+    );
+    expect(label('diff-changed-aspirin-tab-status')).toBe('Status');
+  });
+
   // Validates: review-ui 9.3
   it('Hero commits (prior and new) gain no words on any line', () => {
     const hero = scenarioById('hero');
