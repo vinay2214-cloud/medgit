@@ -5,6 +5,7 @@ import formularyJson from '../../data/formulary.json';
 import heroJson from '../../data/scenarios/hero.json';
 import cleanJson from '../../data/scenarios/clean.json';
 import messyJson from '../../data/scenarios/messy.json';
+import routeFormJson from '../../data/scenarios/route-form.json';
 import { loadFormulary, type Decision, type Formulary, type PriorCommit, type RawSourceList, type ReasonCode, type Role } from '@core';
 
 export interface Scenario {
@@ -23,8 +24,8 @@ const loaded = loadFormulary(formularyJson);
 if (!loaded.ok) throw new Error(`Bundled formulary is invalid: ${loaded.error.message}`);
 export const formulary: Formulary = loaded.value;
 
-/** Hero, Clean, Messy, in that order. */
-export const scenarios: Scenario[] = [heroJson, cleanJson, messyJson] as unknown as Scenario[];
+/** Hero, Clean, Messy, Dosage form and route, in that order (review-ui 1.2). */
+export const scenarios: Scenario[] = [heroJson, cleanJson, messyJson, routeFormJson] as unknown as Scenario[];
 
 export function scenarioById(id: string | null): Scenario | undefined {
   return scenarios.find((s) => s.id === id);

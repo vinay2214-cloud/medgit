@@ -20,13 +20,14 @@ test.describe('wide layout', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   // Validates: review-ui 1.1, 1.2, 1.4, 1.5
-  test('Start lists Hero, Clean and Messy with counts and the notice; Hero has focus', async ({ page }) => {
+  test('Start lists Hero, Clean, Messy and Dosage form and route with counts and the notice; Hero has focus', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('h1')).toHaveText('Reconcile medicine lists');
     await expect(page.getByText('Compare lists from every source, decide each difference, and sign off with a record.')).toBeVisible();
     const titles = await page.locator('main h2').allInnerTexts();
-    expect(titles).toEqual(['After a hospital stay: four lists, six discrepancies', 'Routine review: everyone agrees', 'Messy lists: brands, units and unknown items']);
+    expect(titles).toEqual(['After a hospital stay: four lists, six discrepancies', 'Routine review: everyone agrees', 'Messy lists: brands, units and unknown items', 'Dosage form and route']);
     await expect(page.getByText('Sample Patient A. 4 sources. 8 medicines.')).toBeVisible();
+    await expect(page.getByText('Sample Patient D. 3 sources. 7 medicines.')).toBeVisible();
     await expect(page.getByText('SYNTHETIC DATA. Invented for a software demonstration.')).toBeVisible();
     await expect(page.getByTestId('scenario-open-hero')).toBeFocused();
   });

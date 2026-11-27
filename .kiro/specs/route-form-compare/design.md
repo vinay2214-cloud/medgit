@@ -86,7 +86,7 @@ In `merge.ts` add `equalWord(a?: string, b?: string) = a === b` (both undefined 
 | route.subcutaneous | Subcutaneous |
 
 ## Fixtures
-- `data/scenarios/route-form.json`: scenario shape, `syntheticNotice`, patient "Sample Patient D", three sources (hospital, gp, pharmacy), no prior commits, empty `demoScript`, and an `expected` block typed by hand from `docs/MERGE_SEMANTICS.md` section 8a, plus `expected.formRoute` (`{ source: { drugKey: "<form>|<route>" } }`). It is a test fixture: `src/ui/data.ts` does not import it, so the Start view still lists Hero, Clean and Messy (review-ui 1.2). `scripts/validate-data.mjs` gains the kinds FORM and ROUTE and the optional `formRoute` block.
+- `data/scenarios/route-form.json`: scenario shape, `syntheticNotice`, patient "Sample Patient D", three sources (hospital, gp, pharmacy), no prior commits, empty `demoScript`, and an `expected` block typed by hand from `docs/MERGE_SEMANTICS.md` section 8a, plus `expected.formRoute` (`{ source: { drugKey: "<form>|<route>" } }`). It is the fourth Start scenario: `src/ui/data.ts` imports it, so the Start view lists Hero, Clean, Messy and Dosage form and route (review-ui 1.2). `scripts/validate-data.mjs` gains the kinds FORM and ROUTE and the optional `formRoute` block.
 - `tests/fixtures/casefile-legacy-hero.json`: exported from the current build, before any code change in this spec, after running the hero demo script and committing. It is never regenerated.
 
 ## Correctness properties (fast-check)

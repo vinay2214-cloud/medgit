@@ -63,7 +63,7 @@ export interface Scenario {
   };
 }
 
-// route-form is a test fixture only (src/ui/data.ts does not list it, so the Start view keeps three scenarios).
+// The four scenarios, in the Start view order of src/ui/data.ts (review-ui 1.2).
 export const scenarios: Scenario[] = [hero, clean, messy, routeForm] as unknown as Scenario[];
 export const heroScenario = hero as unknown as Scenario;
 

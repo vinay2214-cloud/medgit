@@ -70,7 +70,7 @@ data/*.json  ->  src/core (pure TypeScript)                 ->  src/ui (React)
 .kiro/        specs (6), steering (7), hooks (6), custom agents (3), MCP config
 src/core/     normaliser, merge, resolution, history, case file, FHIR
 src/ui/       state, views, components, design tokens
-data/         synthetic formulary, three scenarios with golden expectations, hash vectors
+data/         synthetic formulary, four scenarios with golden expectations, hash vectors
 docs/         PRD, architecture, merge semantics, UX spec, design system, build log
 tests/ e2e/   golden, property, unit, component and end-to-end tests
 ```

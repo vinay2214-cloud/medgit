@@ -128,7 +128,7 @@ Persistence: none required. State resets on reload. Case file export and import 
 Expected failures return `Result` with a typed error code (see MERGE_SEMANTICS section 9). The UI maps each code to a plain-language message from the copy deck in `docs/UX_SPEC.md`. Programmer errors throw and are caught by one error boundary that shows a recovery screen.
 
 ## 8. Testing strategy
-- **Golden** (`tests/golden`): three scenarios, normalised values, conflicts, clean entries, post-demo commit, diff and blame.
+- **Golden** (`tests/golden`): four scenarios, normalised values, conflicts, clean entries, post-demo commit, diff and blame.
 - **Property** (`tests/properties`): P-N1..N5, P-M1..M7, P-H1..H4, P-I1..I3, P-U1..U2. Each cites the requirement it validates.
 - **Architecture** (`tests/architecture.test.ts`): core imports nothing from UI or React; core contains no `Date.now`, `new Date()` without arguments, `Math.random`, `fetch`, `localStorage`; no hex colours in `src/ui/components`.
 - **E2E** (`e2e/hero.spec.ts`): follows `demoScript`, asserts the final list, takes screenshots at three widths. The same script drives the demo recording.

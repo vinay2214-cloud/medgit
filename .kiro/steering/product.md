@@ -21,7 +21,7 @@ Hackathon: Kiroween 2026, category Frankenstein (software version control stitch
 6. No runtime AI. The app contains no LLM calls. AI helps build it; it does not make clinical judgements inside it.
 
 ## Scope (see docs/PRD.md for the full list)
-Ship: normaliser over a 43-drug synthetic formulary, N-way merge with conflict objects, resolution with reasons, pharmacist escalation, commit history with log, diff and blame, JSON case file round trip, three scenarios, property tests, static deployment.
+Ship: normaliser over a 43-drug synthetic formulary, N-way merge with conflict objects, resolution with reasons, pharmacist escalation, commit history with log, diff and blame, JSON case file round trip, four scenarios, property tests, static deployment.
 Should: FHIR R4 MedicationStatement export and import, marker (git-style) view.
 Cut: free-text parsing, RxNorm or NDC mapping, OCR, interaction checks, auth, backend, EHR integration, mobile apps, real patient data.
 
