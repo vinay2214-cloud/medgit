@@ -246,7 +246,10 @@ test.describe('narrow layout (cards and bottom sheet)', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(830);
+    // a bottom sheet: it ends on the synthetic-data notice bar, which stays at the bottom edge below 768 px
+    const bar = await page.getByTestId('notice-bar').boundingBox();
+    expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeCloseTo(844, 0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(bar?.y ?? 0, 0);
     await page.keyboard.press('Escape');
     expect(await page.getByTestId('commit-panel').evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
   });

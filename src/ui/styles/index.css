@@ -116,6 +116,13 @@ html {
   }
 }
 
+/* Below 768 px the notice bar covers the bottom edge: keep focused controls scrolled clear of it. */
+@media (max-width: 767.98px) {
+  html {
+    scroll-padding-bottom: var(--notice-bar-h);
+  }
+}
+
 /* Screen reader only utility */
 .sr-only {
   position: absolute;

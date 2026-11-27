@@ -190,7 +190,8 @@ export function ReconcileView() {
           <Sheet open={sheetOpen && strip !== null} onOpenChange={setSheetOpen}>
             <SheetContent
               side={layout === 'narrow' ? 'bottom' : 'right'}
-              className={layout === 'narrow' ? 'max-h-[88vh] overflow-y-auto rounded-t-[var(--radius-dialog)]' : 'w-[440px] max-w-[92vw] sm:max-w-[440px] overflow-y-auto'}
+              // narrow: the sheet ends above the synthetic-data notice bar, which stays in view (AppShell)
+              className={layout === 'narrow' ? 'bottom-[var(--notice-bar-h)] max-h-[calc(88vh-var(--notice-bar-h))] overflow-y-auto rounded-t-[var(--radius-dialog)]' : 'w-[440px] max-w-[92vw] sm:max-w-[440px] overflow-y-auto'}
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 const next = focusOnClose.current ?? (selectedDrugKey ? `row-${selectedDrugKey}` : null);

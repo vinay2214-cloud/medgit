@@ -58,8 +58,13 @@ export function AppShell({ children, caseTitle, navSlot, roleSlot, themeSlot, ex
           {children}
         </main>
 
-        <footer className="border-t border-line bg-surface py-4 mt-auto">
-          <div className="max-w-[1440px] mx-auto px-4 md:px-6">
+        {/*
+          Below 768 px the notice stays in view (product rule 5, a product decision by the human): a compact bar
+          stuck to the bottom edge, above the sheet overlay. The bottom sheet and the sticky sign-off bar sit on top
+          of it (`--notice-bar-h`), and `scroll-padding-bottom` keeps focused controls clear of it.
+        */}
+        <footer className="border-t border-line bg-surface py-4 mt-auto max-md:sticky max-md:bottom-0 max-md:z-[60] max-md:py-0 max-md:h-[var(--notice-bar-h)] max-md:flex max-md:items-center" data-testid="notice-bar">
+          <div className="w-full max-w-[1440px] mx-auto px-4 md:px-6">
             <p className="text-small text-ink-muted text-center">{copy.notice.synthetic}</p>
           </div>
         </footer>

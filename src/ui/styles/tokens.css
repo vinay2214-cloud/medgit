@@ -53,6 +53,7 @@
   --radius-pill: 999px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --notice-bar-h: 36px;     /* below 768 px: the synthetic-data notice bar stuck to the bottom edge */
 
   /* type */
   --font-sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
