@@ -34,7 +34,7 @@ function Line({ text, marked, chosen, strong, index, sourceId }: { text: string;
       <span className={cn(marked && 'thread-mark')} style={marked ? threadStyle(sourceId, index) : undefined}>
         {text}
       </span>
-      {chosen && <Check size={14} strokeWidth={2.5} className="inline ml-1 text-resolved align-[-2px]" aria-label="chosen" />}
+      {chosen && <Check size={14} strokeWidth={2.5} className="inline ml-1 text-resolved align-[-2px]" aria-label={copy.state.resolved} />}
     </span>
   );
 }
@@ -68,6 +68,42 @@ export function CellValue({ cell, index, unreadableLink }: CellValueProps) {
       {(e.status !== 'active' || cell.inConflict.includes('status')) && (
         <Line text={showStatus(e.status)} marked={cell.inConflict.includes('status')} chosen={cell.chosen.includes('status')} index={index} sourceId={cell.sourceId} />
       )}
+      <FormRouteLine cell={cell} entry={e} index={index} />
+    </span>
+  );
+}
+
+/**
+ * [route-form-compare] Form and route on a quiet line under the other values, only when stated.
+ * Under a FORM or ROUTE conflict the claimant's value carries the seam underline, and "Not stated" shows where absent.
+ * Validates: route-form-compare 6.1
+ */
+function FormRouteLine({ cell, entry, index }: { cell: ChartCell; entry: MedEntry; index: number }) {
+  const parts: { field: 'form' | 'route'; text: string }[] = [];
+  const formMarked = cell.inConflict.includes('form');
+  const routeMarked = cell.inConflict.includes('route');
+  if (entry.form !== undefined) parts.push({ field: 'form', text: copy.form[entry.form] });
+  else if (formMarked) parts.push({ field: 'form', text: copy.cell.notStated });
+  if (entry.route !== undefined) parts.push({ field: 'route', text: copy.route[entry.route] });
+  else if (routeMarked) parts.push({ field: 'route', text: copy.cell.notStated });
+  if (parts.length === 0) return null;
+  return (
+    <span className="block text-small text-ink-muted mt-0.5 wrap-anywhere" data-testid={`formroute-${cell.sourceId}`}>
+      {parts.map((p, i) => {
+        const marked = p.field === 'form' ? formMarked : routeMarked;
+        const absent = (p.field === 'form' ? entry.form : entry.route) === undefined;
+        return (
+          <span key={p.field}>
+            {i > 0 && ', '}
+            {/* the field name for screen readers, so "Not stated" says what is missing */}
+            <span className="sr-only">{p.field === 'form' ? copy.kind.FORM : copy.kind.ROUTE} </span>
+            <span data-field={p.field} className={cn(absent && 'italic', marked && 'thread-mark text-ink')} style={marked ? threadStyle(cell.sourceId, index) : undefined}>
+              {p.text}
+            </span>
+            {cell.chosen.includes(p.field) && <Check size={14} strokeWidth={2.5} className="inline ml-1 text-resolved align-[-2px]" aria-label={copy.state.resolved} />}
+          </span>
+        );
+      })}
     </span>
   );
 }

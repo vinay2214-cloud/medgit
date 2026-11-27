@@ -13,9 +13,20 @@ const opts = () => ({ numRuns: runs(), verbose: 1 as const });
 
 const REASONS: ReasonCode[] = ['VERIFIED_WITH_PRESCRIBER', 'CONFIRMED_WITH_PATIENT', 'PER_DISPENSING_RECORD', 'PER_DISCHARGE_SUMMARY', 'CLINICAL_JUDGEMENT', 'NEEDS_PHARMACIST_REVIEW'];
 const SOURCES = ['hospital', 'gp', 'pharmacy', 'patient', 'nobody'];
+// [route-form-compare] Custom FORM and ROUTE values. The vocabulary words are typed by hand from docs/MERGE_SEMANTICS.md
+// section 2a (not read from the code). The other texts are not vocabulary words and must be refused on every conflict:
+// a display label, an accepted text that is not a word, blank, the not-stated value string and a status word on FORM/ROUTE.
+// Words land on conflicts of every kind, so a form word on a ROUTE, DOSE or STATUS conflict must be refused too.
+const FORM_WORDS = ['tablet', 'capsule', 'inhaler', 'injection', 'syrup', 'oral-solution', 'oral-suspension', 'cream', 'ointment', 'eye-drops', 'patch'];
+const ROUTE_WORDS = ['oral', 'sublingual', 'inhaled', 'topical', 'transdermal', 'eye', 'rectal', 'intravenous', 'intramuscular', 'subcutaneous'];
+const NOT_WORDS = ['Tablet', 'tab', 'by mouth', 'PO', '', ' ', 'null', 'not stated'];
+const customText = (texts: string[]) => fc.constantFrom(...texts).map((value): Decision => ({ type: 'custom', value }) as Decision);
 const genDecision: fc.Arbitrary<Decision> = fc.oneof(
-  fc.constantFrom<Decision>({ type: 'include' }, { type: 'exclude' }, { type: 'escalate' }, { type: 'custom', value: 'stopped' }, { type: 'custom', value: { kind: 'prn' } }, { type: 'custom', value: { values: [5], unit: 'mg' } }),
-  fc.constantFrom(...SOURCES).map((source): Decision => ({ type: 'choose', source })),
+  { weight: 2, arbitrary: fc.constantFrom<Decision>({ type: 'include' }, { type: 'exclude' }, { type: 'escalate' }, { type: 'custom', value: 'stopped' }, { type: 'custom', value: { kind: 'prn' } }, { type: 'custom', value: { values: [5], unit: 'mg' } }) },
+  { weight: 2, arbitrary: fc.constantFrom(...SOURCES).map((source): Decision => ({ type: 'choose', source })) },
+  { weight: 2, arbitrary: customText(FORM_WORDS) },
+  { weight: 2, arbitrary: customText(ROUTE_WORDS) },
+  { weight: 1, arbitrary: customText(NOT_WORDS) },
 );
 
 /** An abstract step; the conflict is chosen by index into the current merge so valid and invalid actions both occur. */
@@ -32,7 +43,9 @@ const genStep: fc.Arbitrary<Step> = fc.oneof(
   { weight: 1, arbitrary: fc.record({ k: fc.constant('undo' as const), conflict: fc.nat(10) }) },
 );
 
-const genRun = fc.record({ scenario: fc.constantFrom(...scenarios), steps: fc.array(genStep, { maxLength: 30 }) });
+// route-form, the only scenario with FORM and ROUTE conflicts, is drawn twice as often as each of the others.
+const genScenario = fc.oneof(...scenarios.map((s) => ({ weight: s.id === 'route-form' ? 2 : 1, arbitrary: fc.constant(s) })));
+const genRun = fc.record({ scenario: genScenario, steps: fc.array(genStep, { maxLength: 30 }) });
 
 function toAction(state: AppState, step: Step, i: number): Action {
   const at = `2026-11-20T10:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}Z`;

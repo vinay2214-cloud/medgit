@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { ArrowRight, Copy, Minus, Plus, ShieldAlert, ShieldCheck } from 'lucide-react';
-import type { Commit } from '@core';
+import { isValidDoseForm, isValidRoute, type Commit } from '@core';
 import { copy, roleLabel } from '../copy';
 import { showFrequency, showStatus, showStrength, showTime, shortId } from '../format';
 import { cn } from '../lib/utils';
@@ -33,6 +33,14 @@ function CommitId({ id }: { id: string }) {
       {copied && <span className="text-small text-ink-muted">{copy.commit.copied}</span>}
     </span>
   );
+}
+
+/** [route-form-compare] A form or route value string reads as its copy-deck word, and "null" as "Not stated". Other fields unchanged. */
+function changeValue(field: string, v: string): string {
+  if (field !== 'form' && field !== 'route') return v;
+  if (v === 'null') return copy.cell.notStated;
+  if (field === 'form') return isValidDoseForm(v) ? copy.form[v] : v;
+  return isValidRoute(v) ? copy.route[v] : v;
 }
 
 function names(commit: Commit | null, parent: Commit | null): Map<string, string> {
@@ -152,9 +160,12 @@ export function HistoryView() {
                         <span className="sr-only">{copy.history.changed}: </span>
                         <span className="font-semibold text-ink">{nameOf.get(c.drugKey) ?? c.drugKey}</span>
                         <span className="text-small text-ink-muted">{c.field}</span>
-                        <span className="tabular-nums">{c.from}</span>
-                        <ArrowRight size={16} aria-label="to" />
-                        <span className="tabular-nums font-semibold">{c.to}</span>
+                        {/* from, arrow and to stay on one line */}
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span className="tabular-nums">{changeValue(c.field, c.from)}</span>
+                          <ArrowRight size={16} aria-label="to" />
+                          <span className="tabular-nums font-semibold">{changeValue(c.field, c.to)}</span>
+                        </span>
                       </li>
                     ))}
                   </ul>

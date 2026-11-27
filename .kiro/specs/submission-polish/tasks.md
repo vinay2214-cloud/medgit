@@ -5,6 +5,7 @@ Run after route-form-compare. If route-form-compare is not shipped, notice.limit
 
 - [ ] 1. Limits note
   - Add the copy string and render it beside the synthetic notice on the Reconcile view. Add a unit test for the text and the banned-word check.
+  - Note (route-form-compare task 12, 27 Nov 2026): the rendering is done there. `copy.notice.limits` (the route-form-compare text) shows as a quiet line (`data-testid="limits-note"`) directly after the synthetic notice in the Reconcile view header, at every width. Tests: `tests/ui/copy.test.ts` (text, copy.ts only, banned words) and `e2e/route-form.spec.ts` (beside the notice at 1440, 1024 and 390). This task stays open for its own review when submission-polish runs.
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
 - [ ] 2. Keyboard and screen-reader pass

@@ -102,7 +102,7 @@ function WordInput({ kind, onChange, describedBy }: { kind: 'FORM' | 'ROUTE'; on
       </label>
       <Select onValueChange={(v) => onChange(kind === 'FORM' ? (isValidDoseForm(v) ? v : null) : isValidRoute(v) ? v : null)}>
         <SelectTrigger data-testid={kind === 'FORM' ? 'custom-form' : 'custom-route'} aria-labelledby={`${id}-label`} aria-describedby={describedBy}>
-          <SelectValue />
+          <SelectValue placeholder={kind === 'FORM' ? copy.strip.chooseForm : copy.strip.chooseRoute} />
         </SelectTrigger>
         <SelectContent>
           {words.map((w) => (
@@ -248,6 +248,12 @@ export function DecisionStrip({ view, error, onResolve, onUndo, onSelectConflict
               </span>
               <span className={cn('text-data font-semibold text-right tabular-nums wrap-anywhere', c.entry === null && 'italic font-normal text-ink-muted')}>
                 {c.entry ? fieldValue(view, c.entry) : copy.row.notListed}
+                {/* [route-form-compare] an OMISSION claim also shows the form and route the list states, so two listings that differ only there do not look identical */}
+                {c.entry && conflict.kind === 'OMISSION' && (c.entry.form !== undefined || c.entry.route !== undefined) && (
+                  <span className="block text-small font-normal text-ink-muted" data-testid={`claim-formroute-${c.source}`}>
+                    {[c.entry.form !== undefined ? copy.form[c.entry.form] : null, c.entry.route !== undefined ? copy.route[c.entry.route] : null].filter((x) => x !== null).join(', ')}
+                  </span>
+                )}
               </span>
             </li>
           ))}

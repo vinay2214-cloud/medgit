@@ -1,7 +1,7 @@
 /**
  * Reconcile: summary, chart (or markers), decision strip, reconciled list, sign-off.
  * The strip is rendered once: beside the chart (wide), in a right drawer (medium), in a bottom sheet (narrow).
- * Validates: review-ui 2.7, 3.3, 6.5, 8.4, 8.5, 13.1, 13.2, 13.3
+ * Validates: review-ui 2.7, 3.3, 6.5, 8.4, 8.5, 13.1, 13.2, 13.3; route-form-compare 6.5
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ConflictId, Decision, ReasonCode } from '@core';
@@ -150,6 +150,10 @@ export function ReconcileView() {
         <h1 className="text-title font-bold text-ink wrap-anywhere">{state.scenarioTitle}</h1>
         <p className="text-small text-ink-muted">
           {state.patient?.label}. {state.syntheticNotice}
+        </p>
+        {/* route-form-compare 6.5 and submission-polish 1.1 to 1.4: beside the synthetic notice, never replacing it */}
+        <p className="text-small text-ink-muted mt-1 max-w-[80ch]" data-testid="limits-note">
+          {copy.notice.limits}
         </p>
       </div>
 

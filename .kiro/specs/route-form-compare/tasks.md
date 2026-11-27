@@ -88,7 +88,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - [x] 11.10 Audit P-RF10: skip the route comparison in `diffCommits`.
     - _Requirements: 5.1, 5.2_
 
-- [ ] 12. Interface
+- [x] 12. Interface
   - Only after task 0 is done. Cells, pills, accessible names, decision-strip select, Problems panel, limits note, all strings from `src/ui/copy.ts`.
   - Tests: `tests/ui/route-form.test.tsx`, `tests/ui/copy.test.ts`, `e2e/route-form.spec.ts` (opens the "Dosage form and route" scenario from the Start view; an additional test imports a case file that a test helper builds from the fixture's raw sources). Screenshots at 1440x900, 1024x768, 390x844 in light and dark; review them; `e2e/hero.spec.ts` unchanged and passing.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
