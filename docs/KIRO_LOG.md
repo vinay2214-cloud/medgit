@@ -480,6 +480,22 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
   - L7: low-contrast active History tab, and a stray edge line.
   - L8: a hover fill on the nav in the Hero `history-1440` capture.
 - Checks after the fixes: typecheck, lint, test (671 of 671), test:props (39 of 39), `--check` (lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (129 of 129).
+### route-form-compare task 13: checkpoint, ticked
+- Full run, all passing:
+  - typecheck and lint.
+  - test: 671 of 671.
+  - test:props with `FC_NUM_RUNS=100`: 39 of 39.
+  - `--check`: self-test 17 cases; clean 5/0, hero 3/6, messy 1/7 and route-form 3/5 (clean/conflicts), the same lines as before this session.
+  - validate:data, check-traceability `--strict`, check-compliance.
+  - e2e: 129 of 129.
+  - The legacy fixture `tests/fixtures/casefile-legacy-hero.json` (unchanged since d984e8f) imports, verifies with the recorded ids and re-exports byte for byte.
+- Oracle mutations from `docs/reference/ORACLE_PLAN.md` (Kiro agent, `/tmp/medgit-oracle-mut.py`; `reference.py` edited in place and restored byte for byte, SHA-256 `81859c28…5c68` before and after each):
+  - (a) Absent form equal to any form: exit 1, `MISMATCH self-test 'form stated vs not stated'` and the foreign-character self-test case.
+  - (b) Fill an absent form from the formulary: exit 1, the same two self-test mismatches plus `MISMATCH route-form conflicts` and `MISMATCH route-form formRoute`.
+  - After the restore, `--check` was all ok.
+- The "Pending change" note was removed by the human's override session (b930451), so task 13 is ticked. Tools per task: the Kiro agent in Kiro IDE ran route-form-compare tasks 0 to 13 as recorded in the entries above. The human enabled the override for the protected-file edits that the Kiro agent made, as marked there.
+- Safety reviewer: not run. No file in `src/core` changed in this session; the changes are in `src/ui`, tests and spec task files.
+- Hooks seen in this session: none. There was no block and no hook output on any tool call. One command (a grep pattern) contained `>`, against the human's standing rule. It returned exit -1 with no output and no hook message. The Kiro agent read `scripts/hooks/protect-files.mjs`: a `>` alone does not block unless a protected path is also named, and none was. The command was rerun without `>`.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

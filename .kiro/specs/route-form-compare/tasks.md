@@ -93,6 +93,7 @@ Each task ends with `npm run typecheck && npm run lint && npm run test`. Propert
   - Tests: `tests/ui/route-form.test.tsx`, `tests/ui/copy.test.ts`, `e2e/route-form.spec.ts` (opens the "Dosage form and route" scenario from the Start view; an additional test imports a case file that a test helper builds from the fixture's raw sources). Screenshots at 1440x900, 1024x768, 390x844 in light and dark; review them; `e2e/hero.spec.ts` unchanged and passing.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
-- [ ] 13. Checkpoint
+- [x] 13. Checkpoint
   - `npm run typecheck`, `lint`, `test`, `test:props`, `e2e`, `validate:data`, `python3 docs/reference/reference.py --check`, `node scripts/check-traceability.mjs --strict`.
   - Remove the "Pending change" note at the top of `docs/MERGE_SEMANTICS.md` only after the human agrees. Log in `docs/KIRO_LOG.md` which tool ran each task.
+  - Note (27 Nov 2026): the human removed the note under a one-session override (commit b930451, amendments 3), with the Reconciled list and History List form and route (review-ui task 18). Full run and oracle mutations logged in `docs/KIRO_LOG.md`.
