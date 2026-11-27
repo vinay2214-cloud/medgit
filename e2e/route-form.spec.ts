@@ -204,6 +204,11 @@ test.describe('wide layout', () => {
     await page.getByTestId('apply').click();
     await decide(page, 'salbutamol-inhaler', 'option-choose-gp');
     await expect(page.getByTestId('counter-open')).toHaveText('0 to decide');
+    // the strip resets after an accepted decision, so the same decision cannot be applied twice by accident
+    await expect(page.getByTestId('strip')).toHaveAttribute('data-conflict', 'salbutamol-inhaler::ROUTE');
+    await expect(page.getByTestId('option-choose-gp')).toHaveAttribute('data-state', 'unchecked');
+    await expect(page.getByTestId('reason-select')).toHaveValue('');
+    await expect(page.getByTestId('apply')).toBeDisabled();
     await signOff(page, 'Reconcile forms and routes');
     // a second look: change one form and one route, then sign off again
     await decide(page, 'amoxicillin-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
@@ -249,6 +254,27 @@ for (const [width, height] of [
 ] as const) {
   test.describe(`${width}px`, () => {
     test.use({ viewport: { width, height } });
+
+    // Validates: review-ui 6.5, 13.2, 13.3
+    test(`at ${width}px, after the last decision the sheet closes and focus is on the sign-off message`, async ({ page }) => {
+      await openRouteForm(page);
+      await decide(page, 'amoxicillin-cap', 'option-choose-hospital');
+      await decide(page, 'omeprazole-cap', 'option-choose-hospital');
+      await decide(page, 'paracetamol-tab', 'option-include');
+      // the paracetamol FORM conflict is selected next, in the reopened row
+      await page.getByTestId('row-paracetamol-tab').click();
+      await page.getByTestId('strip-tab-FORM').click();
+      await page.getByTestId('option-choose-hospital').click();
+      await page.getByTestId('reason-select').selectOption('CLINICAL_JUDGEMENT');
+      await page.getByTestId('apply').click();
+      await decide(page, 'salbutamol-inhaler', 'option-choose-gp');
+      await expect(page.getByTestId('counter-open')).toHaveText('0 to decide');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByTestId('commit-message')).toBeFocused();
+      // and stays there once the close animation is over
+      await page.waitForTimeout(400);
+      await expect(page.getByTestId('commit-message')).toBeFocused();
+    });
 
     // Validates: route-form-compare 6.5, submission-polish 1.4
     test(`the limits note is visible at ${width}px and the page does not scroll sideways`, async ({ page }) => {
@@ -383,7 +409,17 @@ for (const theme of ['light', 'dark'] as const) {
       await decide(page, 'salbutamol-inhaler', 'option-choose-gp');
       await closeSheet();
       await expect(page.getByTestId('counter-open')).toHaveText('0 to decide');
-      await signOff(page, 'Reconcile forms and routes');
+      // sign-off screen: everything decided, message written
+      await page.getByTestId('commit-message').fill('Reconcile forms and routes');
+      await page.getByTestId('commit-panel').scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      // let the last 360 ms seam-close animation finish
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `e2e/__screens__/route-form-signoff-ready-${w}-${theme}.png`, fullPage: true });
+      await page.getByTestId('sign-off').click();
+      await expect(page.getByTestId('commit-success')).toBeVisible();
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: `e2e/__screens__/route-form-signed-off-${w}-${theme}.png`, fullPage: true });
       await decide(page, 'amoxicillin-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
       await closeSheet();
       await decide(page, 'omeprazole-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
@@ -392,6 +428,21 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByTestId('history-link').click();
       await expect(page.getByTestId('diff-changed-amoxicillin-cap-form')).toBeVisible();
       await page.screenshot({ path: `e2e/__screens__/route-form-history-diff-${w}-${theme}.png`, fullPage: true });
+      // History List tab with "Last changed"
+      await page.getByTestId('tab-list').click();
+      await expect(page.getByTestId('tab-list')).toHaveAttribute('data-state', 'active');
+      await page.getByTestId('toggle-last-changed').click();
+      await expect(page.getByTestId('blame-amoxicillin-cap')).toBeVisible();
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: `e2e/__screens__/route-form-history-list-${w}-${theme}.png`, fullPage: true });
+      // History Decisions tab
+      await page.getByTestId('tab-decisions').click();
+      await expect(page.getByTestId('decision-amoxicillin-cap::FORM')).toBeVisible();
+      await expect(page.getByTestId('tab-list')).toHaveAttribute('data-state', 'inactive');
+      await page.mouse.move(0, 0);
+      // the shadcn tabs fade between states (transition-all, flagged); capture after it ends
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `e2e/__screens__/route-form-history-decisions-${w}-${theme}.png`, fullPage: true });
     });
   }
 }

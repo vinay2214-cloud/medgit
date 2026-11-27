@@ -29,6 +29,8 @@ export function ReconcileView() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const afterResolve = useRef<string | null>(null);
+  // where focus goes when the drawer or sheet closes after a decision (review-ui 6.5); null: back to the row
+  const focusOnClose = useRef<string | null>(null);
   const lastSeenCommit = useRef(state.ui.lastCommitId);
 
   const rows = useMemo(() => selectChartRows(state, derived), [state, derived]);
@@ -45,6 +47,7 @@ export function ReconcileView() {
     const id = rowConflictToSelect(row);
     if (!id) return;
     dispatch({ type: 'SELECT_CONFLICT', id });
+    focusOnClose.current = null;
     if (layout !== 'wide') setSheetOpen(true);
   };
 
@@ -65,8 +68,10 @@ export function ReconcileView() {
     if (target) {
       const id = sameRowOpen?.id ?? rowConflictToSelect(target);
       if (id) dispatch({ type: 'SELECT_CONFLICT', id });
+      focusOnClose.current = `row-${target.drugKey}`;
       focusTarget(`row-${target.drugKey}`, () => setSheetOpen(false));
     } else if (draft?.canCommit) {
+      focusOnClose.current = 'commit-message';
       focusTarget('commit-message', () => setSheetOpen(false));
     }
   }, [state.resolutions, state.lastError, rows, draft, dispatch, state.role]);
@@ -96,7 +101,8 @@ export function ReconcileView() {
 
   const stripNode = strip ? (
     <DecisionStrip
-      key={strip.conflict.id}
+      // a new key after each accepted event: the form resets, so Apply cannot record the same decision twice
+      key={`${strip.conflict.id}:${strip.events.length}`}
       view={strip}
       error={state.lastError}
       onResolve={onResolve}
@@ -187,7 +193,9 @@ export function ReconcileView() {
               className={layout === 'narrow' ? 'max-h-[88vh] overflow-y-auto rounded-t-[var(--radius-dialog)]' : 'w-[440px] max-w-[92vw] sm:max-w-[440px] overflow-y-auto'}
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
-                if (selectedDrugKey) focusTarget(`row-${selectedDrugKey}`);
+                const next = focusOnClose.current ?? (selectedDrugKey ? `row-${selectedDrugKey}` : null);
+                focusOnClose.current = null;
+                if (next) focusTarget(next);
               }}
             >
               <SheetTitle className="sr-only">{copy.strip.decision}</SheetTitle>

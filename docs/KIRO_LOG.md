@@ -357,6 +357,28 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (640 of 640), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (120 of 120). The legacy fixture imports and verifies.
 - Safety reviewer: not run; no file in `src/core` changed.
 - Hooks: no block and no hook output observed.
+### Second ui-critic pass, and fixes (route-form-compare 6.1; review-ui 4.5, 6.5, 6.7, 13.2, 13.3)
+- Not done: item (a), form and route on the Reconciled list, History List and "Last changed" lines, and item (b), History field labels from the deck. Both need the amended contract in `docs/reference/proposed/amendments-3.md`. Reading the protected files (file-read tool only) showed it is not applied: review-ui 7.1 has the old text, and the MERGE_SEMANTICS "Pending change" note is still at line 5. Writing to the code against an unapplied contract would make the code the contract, so the Kiro agent did not.
+- Screenshots: `e2e/route-form.spec.ts` now also captures `signoff-ready`, `signed-off`, `history-list` (with "Last changed") and `history-decisions`. That makes 78 files: 13 states at 1440, 1024 and 390 px, light and dark. The captures wait for the seam close and the tab fade to finish.
+- ui-critic (second run) opened all 78. Fixed:
+  - "Not stated" set upright in the strip claims and in History Changes; it is now italic and muted, as in the chart.
+  - The History field label could wrap away from its values at 390; it is now in the no-wrap group.
+  - An escalated conflict's current decision read "Escalate to pharmacist"; it now reads `copy.state.escalated` ("With pharmacist").
+  - At 1024 and 390, focus went back to the row after the last decision; it now stays on the sign-off message (review-ui 6.5). `ReconcileView.tsx` keeps the focus target through the drawer's `onCloseAutoFocus`.
+  - The strip kept the applied choice with Apply enabled, so the same decision could be recorded twice; the strip is now keyed by conflict id and accepted-event count, so it resets.
+  - Tests: `tests/ui/route-form.test.tsx` (italic claims, escalated wording) and `e2e/route-form.spec.ts` (focus at 1024 and 390, strip reset).
+  - With the old `ReconcileView.tsx` (stashed, then popped back), the three e2e tests failed: focus "inactive" at 1024 and 390, and the strip not reset at 1440.
+- Not changed, justified or flagged:
+  - High: rows read "Decided" and the counter "3 agreed" after a sign-off. This is the carried-decisions reading of review-ui 8.5 already logged under "Decisions" below; still for the human.
+  - Pre-existing review-ui layout at 390, flagged:
+    - The commit panel sticks only inside its container.
+    - The sticky summary takes about 230 px.
+    - The "Synthetic data" chip and footer scroll out of view in some states (product rule 5 says every screen).
+  - The custom select's 13 px label matches the existing frequency and status custom inputs; not changed.
+  - The "Chain verified" pill height, the sheet close target size, and the unlabelled blamed id beside "Decided in …": pre-existing; the last needs a deck row.
+- Checks: typecheck, lint, test (642 of 642), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (122 of 122). The legacy fixture imports and verifies.
+- Safety reviewer: not run; no file in `src/core` changed.
+- Hooks: no block and no hook output observed.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

@@ -43,6 +43,8 @@ function changeValue(field: string, v: string): string {
   return isValidRoute(v) ? copy.route[v] : v;
 }
 
+const isNotStated = (field: string, v: string): boolean => (field === 'form' || field === 'route') && v === 'null';
+
 function names(commit: Commit | null, parent: Commit | null): Map<string, string> {
   return new Map([...(parent?.entries ?? []), ...(commit?.entries ?? [])].map((e) => [e.drugKey, e.displayName]));
 }
@@ -159,12 +161,12 @@ export function HistoryView() {
                       <li key={`c-${c.drugKey}-${c.field}`} className="flex flex-wrap items-center gap-2 py-2" data-testid={`diff-changed-${c.drugKey}-${c.field}`}>
                         <span className="sr-only">{copy.history.changed}: </span>
                         <span className="font-semibold text-ink">{nameOf.get(c.drugKey) ?? c.drugKey}</span>
-                        <span className="text-small text-ink-muted">{c.field}</span>
-                        {/* from, arrow and to stay on one line */}
+                        {/* field, from, arrow and to stay on one line */}
                         <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                          <span className="tabular-nums">{changeValue(c.field, c.from)}</span>
+                          <span className="text-small text-ink-muted">{c.field}</span>
+                          <span className={cn('tabular-nums', isNotStated(c.field, c.from) && 'italic text-ink-muted')}>{changeValue(c.field, c.from)}</span>
                           <ArrowRight size={16} aria-label="to" />
-                          <span className="tabular-nums font-semibold">{changeValue(c.field, c.to)}</span>
+                          <span className={cn('tabular-nums', isNotStated(c.field, c.to) ? 'italic text-ink-muted' : 'font-semibold')}>{changeValue(c.field, c.to)}</span>
                         </span>
                       </li>
                     ))}

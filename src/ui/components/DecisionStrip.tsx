@@ -70,7 +70,8 @@ function describeDecision(view: StripView, d: Decision): string {
     case 'exclude':
       return copy.strip.exclude;
     case 'escalate':
-      return copy.strip.escalate;
+      // the state, not the button's command wording
+      return copy.state.escalated;
     case 'choose': {
       const label = view.sources.find((s) => s.id === d.source)?.label ?? d.source;
       const entry = view.conflict.claims.find((c) => c.source === d.source)?.entry;
@@ -252,7 +253,14 @@ export function DecisionStrip({ view, error, onResolve, onUndo, onSelectConflict
                 <SourceChip sourceId={c.source} index={sourceIndex(c.source)} label={sourceLabel(c.source)} className="text-small" />
                 <span className="block text-small text-ink-muted">{copy.chart.asOf(showTime(view.sources.find((s) => s.id === c.source)?.asOf ?? ''))}</span>
               </span>
-              <span className={cn('text-data font-semibold text-right tabular-nums wrap-anywhere', c.entry === null && 'italic font-normal text-ink-muted')}>
+              <span
+                data-testid={`claim-value-${c.source}`}
+                className={cn(
+                  'text-data font-semibold text-right tabular-nums wrap-anywhere',
+                  // "Not listed", and "Not stated" for an absent form or route, read as absences, as in the chart
+                  (c.entry === null || (conflict.kind === 'FORM' && c.entry.form === undefined) || (conflict.kind === 'ROUTE' && c.entry.route === undefined)) && 'italic font-normal text-ink-muted',
+                )}
+              >
                 {c.entry ? fieldValue(view, c.entry) : copy.row.notListed}
                 {/* [route-form-compare] an OMISSION claim also shows the form and route the list states, so two listings that differ only there do not look identical */}
                 {c.entry && conflict.kind === 'OMISSION' && (c.entry.form !== undefined || c.entry.route !== undefined) && (

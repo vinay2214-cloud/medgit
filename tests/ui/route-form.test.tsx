@@ -128,9 +128,35 @@ describe('route-form-compare: strip claims for a medicine that is not on every l
     if (!view) throw new Error('no strip view');
     render(<DecisionStrip view={view} error={null} onResolve={() => undefined} onUndo={() => undefined} onSelectConflict={() => undefined} />);
     expect(screen.getByTestId('claim-formroute-gp').textContent).toBe('Syrup');
+    // a listing claim on an OMISSION is a value, not an absence
+    expect(screen.getByTestId('claim-value-gp').className).not.toContain('italic');
     expect(screen.getByTestId('claim-formroute-hospital').textContent).toBe('Tablet');
     expect(screen.queryByTestId('claim-formroute-pharmacy')).toBeNull();
     expect(screen.getByTestId('claim-pharmacy').textContent).toContain('Not listed');
+  });
+});
+
+describe('route-form-compare: strip claims and current decision', () => {
+  function strip(id: string, actions: Action[] = []) {
+    const s = routeFormState([...actions, { type: 'SELECT_CONFLICT', id: id as ConflictId }]);
+    const view = selectStrip(s, derive(s));
+    if (!view) throw new Error('no strip view');
+    render(<DecisionStrip view={view} error={null} onResolve={() => undefined} onUndo={() => undefined} onSelectConflict={() => undefined} />);
+  }
+
+  // Validates: route-form-compare 6.1
+  it('"Not stated" in a FORM or ROUTE claim is set as an absence (italic), a stated word is not', () => {
+    strip('amoxicillin-cap::FORM');
+    expect(screen.getByTestId('claim-value-pharmacy').textContent).toBe('Not stated');
+    expect(screen.getByTestId('claim-value-pharmacy').className).toContain('italic');
+    expect(screen.getByTestId('claim-value-gp').textContent).toBe('Tablet');
+    expect(screen.getByTestId('claim-value-gp').className).not.toContain('italic');
+  });
+
+  // Validates: review-ui 4.5, 6.7
+  it('an escalated conflict reads "With pharmacist" as its current decision, not the button wording', () => {
+    strip('omeprazole-cap::ROUTE', [{ type: 'RESOLVE', conflictId: 'omeprazole-cap::ROUTE' as ConflictId, decision: { type: 'escalate' }, reasonCode: 'NEEDS_PHARMACIST_REVIEW', at: '2026-11-20T10:00:00Z' }]);
+    expect(screen.getByTestId('current-decision').textContent).toBe('Current decision: With pharmacist (Needs pharmacist review, Clinician)');
   });
 });
 
