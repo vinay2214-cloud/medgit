@@ -7,6 +7,7 @@ import {
   commitDraft,
   fixedClock,
   mergeSources,
+  normaliseSourceList,
   validateResolution,
   type Commit,
   type Conflict,
@@ -15,6 +16,8 @@ import {
   type FormularyItem,
   type Frequency,
   type MedEntry,
+  type RawItem,
+  type RawSourceList,
   type ReasonCode,
   type Resolution,
   type Role,
@@ -133,6 +136,69 @@ export const genSourceLists: fc.Arbitrary<SourceList[]> = fc
 export const genLegacySourceLists: fc.Arbitrary<SourceList[]> = genSourceLists.map((lists) =>
   lists.map((l) => ({ ...l, entries: l.entries.map(({ form: _f, route: _r, ...e }) => (void _f, void _r, e)) })),
 );
+
+/**
+ * [route-form-compare] Legacy raw texts, chosen by hand from section 2a and requirements 1.3 and 1.4: each one
+ * reads as not stated. Blank (no letter, mark or number), a foreign character, or not an accepted text.
+ */
+const NOT_STATED_FORM_TEXTS = ['', ' ', ' - / ', '\u00A0', '\u2013', '***', 't\u0430blet', '\u0442\u0430\u0431\u043B\u0435\u0442\u043A\u0430', '\u9320', 'capsul\u00E9', '\uFF54\uFF41\uFF42', 'pill', 'tablet capsule'];
+const NOT_STATED_ROUTE_TEXTS = ['', ' ', '..', '\u00A0', '\u2605', '\u043F\u043E \u0440\u0442\u0443', 'or\u00E1l', '\uFF50\uFF4F', 'inhaled \u0663', 'per os', 'mouth'];
+const genNotStated = (texts: readonly string[]): fc.Arbitrary<string | undefined> => fc.option(fc.constantFrom(...texts), { nil: undefined, freq: 2 });
+
+const genRawValues = fc.record(
+  {
+    strength: fc.constantFrom('5 mg', '10mg', '500 mg', 'x'),
+    frequency: fc.constantFrom('OD', 'bd', 'PRN', '2/day', 'qqq'),
+    status: fc.constantFrom('active', 'stopped', 'on hold'),
+    form: genNotStated(NOT_STATED_FORM_TEXTS),
+    route: genNotStated(NOT_STATED_ROUTE_TEXTS),
+  },
+  { requiredKeys: [] },
+);
+
+/**
+ * [route-form-compare] Legacy raw lists: 2 to 4 sources, each listing some of DRUG_KEYS by a formulary alias in
+ * random case, with raw form and route absent or not stated. A shared per-drug prototype keeps agreement common.
+ */
+export const genLegacyRawSourceLists: fc.Arbitrary<RawSourceList[]> = fc
+  .tuple(fc.subarray([...SOURCE_IDS], { minLength: 2, maxLength: 4 }), fc.array(genRawValues, { minLength: DRUG_KEYS.length, maxLength: DRUG_KEYS.length }))
+  .chain(([ids, protos]) =>
+    fc.tuple(
+      ...ids.map((id) =>
+        fc
+          .array(
+            fc.record({
+              listed: fc.integer({ min: 1, max: 10 }).map((n) => n > 3),
+              own: fc.oneof({ weight: 3, arbitrary: fc.constant(null) }, { weight: 1, arbitrary: genRawValues }),
+              alias: fc.nat(),
+              cased: fc.array(fc.boolean(), { minLength: 40, maxLength: 40 }),
+            }),
+            { minLength: DRUG_KEYS.length, maxLength: DRUG_KEYS.length },
+          )
+          .map(
+            (choices): RawSourceList => ({
+              id,
+              label: `${id} list`,
+              kind: 'prescriber',
+              asOf: '2026-11-01',
+              items: DRUG_KEYS.flatMap((k, i): RawItem[] => {
+                const c = choices[i];
+                const proto = protos[i];
+                const item = formulary.byId.get(k);
+                if (!c || !proto || !item || !c.listed) return [];
+                const alias = item.aliases[c.alias % item.aliases.length] ?? item.display;
+                const name = [...alias].map((ch, j) => (c.cased[j % c.cased.length] ? ch.toUpperCase() : ch)).join('');
+                const v = c.own ?? proto;
+                return [{ name, ...(v.strength !== undefined ? { strength: v.strength } : {}), ...(v.frequency !== undefined ? { frequency: v.frequency } : {}), ...(v.status !== undefined ? { status: v.status } : {}), ...(v.form !== undefined ? { form: v.form } : {}), ...(v.route !== undefined ? { route: v.route } : {}) }];
+              }),
+            }),
+          ),
+      ),
+    ),
+  );
+
+/** [route-form-compare] The legacy raw lists above, through the normaliser (the path P-RF8's second variant covers). */
+export const genNormalisedLegacySourceLists: fc.Arbitrary<SourceList[]> = genLegacyRawSourceLists.map((raws) => raws.map((r) => normaliseSourceList(r, formulary).list));
 
 export const genBase: fc.Arbitrary<Commit> = fc
   .array(fc.tuple(fc.constantFrom(...DRUG_KEYS), genEntryValues), { maxLength: 5 })

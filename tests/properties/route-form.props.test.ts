@@ -37,7 +37,7 @@ import {
 } from '@core';
 import { formulary } from '../helpers/data';
 import { runs } from '../helpers/fc';
-import { genBase, genChain, genFormularyItem, genLegacySourceLists, genMessyCase, genSourceLists, genValidDecision } from '../helpers/gen';
+import { genBase, genChain, genFormularyItem, genLegacySourceLists, genMessyCase, genNormalisedLegacySourceLists, genSourceLists, genValidDecision } from '../helpers/gen';
 
 const opts = () => ({ numRuns: runs(), verbose: 1 as const });
 
@@ -304,6 +304,28 @@ describe('route-form-compare properties', () => {
   it('P-RF8 legacy hash stability', () => {
     fc.assert(
       fc.property(genChain({ min: 1, max: 4 }, genLegacySourceLists), (history) => {
+        for (const c of history) {
+          const text = canonicalise(c);
+          expect(text.ok && !/"(form|route)":/.test(text.value)).toBe(true);
+          const pre = {
+            parentId: c.parentId, message: c.message, author: c.author, at: c.at,
+            entries: c.entries.map((e) => ({ drugKey: e.drugKey, displayName: e.displayName, strength: e.strength, frequency: e.frequency, status: e.status, flags: e.flags })),
+            resolutions: c.resolutions, agreements: c.agreements, sourcesSeen: c.sourcesSeen,
+          };
+          const body = canonicalise(pre);
+          expect(body.ok && sha256Hex(body.value)).toBe(c.id);
+        }
+      }),
+      opts(),
+    );
+  });
+
+  // Validates: route-form-compare 2.3, 2.4
+  it('P-RF8 legacy hash stability, chains built from normalised raw items', () => {
+    // Raw items whose form and route are absent, blank, foreign or unmatched (all read as not stated), through
+    // normaliseSourceList, so a not-stated value stored by the normaliser is covered, not only the merge.
+    fc.assert(
+      fc.property(genChain({ min: 1, max: 4 }, genNormalisedLegacySourceLists), (history) => {
         for (const c of history) {
           const text = canonicalise(c);
           expect(text.ok && !/"(form|route)":/.test(text.value)).toBe(true);
