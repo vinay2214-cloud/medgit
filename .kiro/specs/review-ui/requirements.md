@@ -14,7 +14,7 @@ Priority: criteria for requirements 1 to 9, 13 and 14 are **ship**. Requirement 
 
 #### Acceptance Criteria
 1. WHEN the application loads with no case open, THE application SHALL show the Start view with the title, subtitle and notice from the copy deck.
-2. THE Start view SHALL list the scenarios Hero, Clean and Messy, in that order, each with its title, blurb, number of sources and number of medicines in the longest source.
+2. THE Start view SHALL list the scenarios Hero, Clean, Messy and Dosage form and route, in that order, each with its title, blurb, number of sources and number of medicines in the longest source.
 3. WHEN the user activates a scenario's "Open" button, THE application SHALL load it (normalising its sources and replaying its prior commits) and show the Reconcile view.
 4. THE Start view SHALL show the scenario's synthetic notice text.
 5. WHEN the page loads, THE focus SHALL be on the Hero scenario's "Open" button.

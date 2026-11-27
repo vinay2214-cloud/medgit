@@ -85,6 +85,6 @@ Every criterion is checked by a golden test or a fast-check property; `design.md
 **User Story:** As a user, I want to reach the import from the start screen and use it with the keyboard.
 
 #### Acceptance Criteria
-1. THE Start view SHALL offer "Import FHIR bundles" next to "Import a case file", and SHALL keep listing Hero, Clean and Messy as before.
+1. THE Start view SHALL offer "Import FHIR bundles" next to "Import a case file", and SHALL keep listing the scenarios of review-ui requirement 1.2 as before.
 2. THE import dialog SHALL let the person choose 2 to 4 files, set each file's label and kind, tick the synthetic confirmation, and import, using the keyboard only, with visible focus and the dialog's focus trapped until it closes.
 3. WHEN the import report has errors, THE application SHALL move focus to the first error and announce the number of errors in the live region.

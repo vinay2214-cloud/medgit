@@ -273,6 +273,16 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (609 of 609), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (101 of 101). The legacy fixture imports and verifies.
 - Safety reviewer: not run; `src/core` has no net change (scratch audit edits only, restored).
 - Hooks: no block and no hook output observed.
+### Contract edits: Dosage form and route is the fourth Start scenario (review-ui 1.2, fhir-import 7.1)
+- How: the human turned on the protected-file override for one session. The Kiro agent made the three edits below under that override, word for word as the human listed them, each old text applied exactly once. `MEDGIT_ALLOW_PROTECTED=1` was confirmed in the shell after the edits, before the commit.
+- Correction before editing: the human's inventory placed the "keep listing Hero, Clean and Messy as before" criterion at review-ui 7.1. The Kiro agent found that review-ui 7.1 is the reconciled-list criterion and that the text is in fhir-import 7.1. It stopped without editing, and the human redirected edit 2 to fhir-import. review-ui 7.1 is unchanged.
+- `.kiro/specs/review-ui/requirements.md` 1.2: the scenario list now reads "Hero, Clean, Messy and Dosage form and route, in that order". The rest of the criterion is unchanged.
+- `.kiro/specs/fhir-import/requirements.md` 7.1: "Hero, Clean and Messy" replaced by "the scenarios of review-ui requirement 1.2". The rest of the criterion is unchanged.
+- `docs/UX_SPEC.md` section 4: "Three scenario rows ... (Hero, Clean, Messy)" now reads "Four scenario rows ... (Hero, Clean, Messy, Dosage form and route)". The rest of the bullet is unchanged.
+- `git diff --stat`: 3 files, 3 insertions, 3 deletions. Criterion numbers are unchanged, so no `_Requirements_` or `// Validates` line changed.
+- Not changed here: the Fixtures bullet in `.kiro/specs/route-form-compare/design.md` still says the Start view lists Hero, Clean and Messy (review-ui 1.2). The human assigned that change to step 12a in the next session. `src/ui/data.ts` and the Start view still list three scenarios, so the app does not meet review-ui 1.2 until that work lands.
+- Checks: check-traceability `--strict` passed and check-compliance passed. The Kiro agent did not run typecheck, lint or test in this session because no code or test file changed.
+- Hooks: no block and no hook output observed for any edit, including the protected files under the override.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.

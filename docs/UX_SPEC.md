@@ -28,7 +28,7 @@ App shell
 Layout: a centred column, max width 880 px.
 - Title: "Reconcile medicine lists".
 - One line: "Compare lists from every source, decide each difference, and sign off with a record."
-- Three scenario rows in a ledger list, not a card grid (Hero, Clean, Messy). Each row shows: title, one-sentence blurb, counts (sources, medicines), and a primary button "Open". The Hero row is larger and first.
+- Four scenario rows in a ledger list, not a card grid (Hero, Clean, Messy, Dosage form and route). Each row shows: title, one-sentence blurb, counts (sources, medicines), and a primary button "Open". The Hero row is larger and first.
 - Secondary: "Import a case file" (file picker, accepts `.json`, max 2 MB).
 - Notice block: the scenario's `syntheticNotice` text.
 - The Hero row has the focus on load.
