@@ -57,6 +57,18 @@ function names(commit: Commit | null, parent: Commit | null): Map<string, string
 const ID_SLOT = '\u0000';
 const [LAST_CHANGED_BEFORE_ID = '', LAST_CHANGED_AFTER_ID = ''] = copy.history.lastChangedIn(ID_SLOT).split(ID_SLOT);
 
+/** `copy.history.decidedIn` with its commit id in the monospace font too (review-ui 9.5). */
+function DecidedIn({ id, reason }: { id: string; reason: string }) {
+  const [before = '', after = ''] = copy.history.decidedIn(ID_SLOT, reason).split(ID_SLOT);
+  return (
+    <>
+      {before}
+      <code className="font-mono text-mono">{id}</code>
+      {after}
+    </>
+  );
+}
+
 const tabCls = 'h-10 data-[state=active]:shadow-none data-[state=active]:text-ink data-[state=active]:font-semibold data-[state=active]:bg-surface text-ink-muted';
 
 export function HistoryView() {
@@ -210,10 +222,13 @@ export function HistoryView() {
                             {LAST_CHANGED_BEFORE_ID}
                             <code className="font-mono text-mono" data-testid={`blame-commit-${e.drugKey}`}>{shortId(b.blamedCommitId)}</code>
                             {LAST_CHANGED_AFTER_ID}{' '}
-                            <span>
-                              {b.lastDecision && b.lastDecision.reasonCodes.length
-                                ? copy.history.decidedIn(shortId(b.lastDecision.commitId), b.lastDecision.reasonCodes.map((r) => copy.reason[r]).join(', '))
-                                : copy.history.agreedAll}
+                            {/* its own line, so the two statements do not run together */}
+                            <span className="block" data-testid={`blame-decision-${e.drugKey}`}>
+                              {b.lastDecision && b.lastDecision.reasonCodes.length ? (
+                                <DecidedIn id={shortId(b.lastDecision.commitId)} reason={b.lastDecision.reasonCodes.map((r) => copy.reason[r]).join(', ')} />
+                              ) : (
+                                copy.history.agreedAll
+                              )}
                             </span>
                           </span>
                         )}

@@ -2,7 +2,7 @@
  * Below 768 px: the sign-off panel is a sticky bar at the bottom of the screen wherever the page is scrolled
  * (review-ui 13.3, UX_SPEC 5.6), sitting on the synthetic-data notice bar, and the sticky summary at the top is
  * short: the counters stay in view, the filter and view controls scroll with the page.
- * Validates: review-ui 13.3, 13.4, 8.1
+ * Validates: review-ui 13.3, 13.4, 8.1, 8.4, 14.6
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -73,4 +73,9 @@ test(`at ${W}px, once everything is decided the bar holds the message field and 
   await page.getByTestId('sign-off').click();
   await expect(page.getByTestId('commit-success')).toBeVisible();
   await expect(page.getByTestId('history-link')).toBeInViewport();
+  // the link is a 40 px touch target (review-ui 14.6), and the bar stays short and flat after the sign-off
+  expect((await box(page, 'history-link')).height).toBeGreaterThanOrEqual(40);
+  const after = await box(page, 'commit-panel');
+  expect(after.height).toBeLessThanOrEqual(240);
+  expect(await page.getByTestId('commit-panel').evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
 });

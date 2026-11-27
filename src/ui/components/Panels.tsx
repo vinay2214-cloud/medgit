@@ -177,6 +177,11 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
   // narrow (review-ui 13.3, UX_SPEC 5.6): a sticky bottom bar, edge to edge, sitting on the notice bar;
   // while differences remain it is one short row (why it is disabled, and Sign off)
   const compact = p.sticky && !p.canCommit;
+  const counter = (
+    <span id="commit-count" className="text-small font-normal text-ink-muted text-right tabular-nums">
+      {p.message.length} / {MESSAGE_MAX}
+    </span>
+  );
   const signOff = (
     <Button data-testid="sign-off" disabled={!p.canCommit} onClick={submit} className={compact ? 'shrink-0' : undefined}>
       {copy.commit.cta}
@@ -188,13 +193,15 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
       aria-labelledby="commit-title"
       className={cn(
         'bg-surface border border-line relative',
-        p.sticky ? 'sticky bottom-[var(--notice-bar-h)] z-10 -mx-4 border-x-0 rounded-t-[var(--radius-row)] shadow-[var(--shadow-pop)]' : 'rounded-[var(--radius-row)]',
+        // no shadow: elevation is for popovers and dialogs only (DESIGN_SYSTEM); the top border and the seam separate it
+        p.sticky ? 'sticky bottom-[var(--notice-bar-h)] z-10 -mx-4 border-x-0 rounded-t-[var(--radius-row)]' : 'rounded-[var(--radius-row)]',
       )}
       data-testid="commit-panel"
     >
       <SeamLine state={seam} className="absolute top-0 left-0" />
       <div className={cn('px-4 flex flex-col', p.sticky ? 'py-3 gap-2' : 'pt-4 pb-4 gap-3')}>
-        <h2 id="commit-title" className={cn('text-heading font-semibold text-ink flex items-center gap-2', compact && 'sr-only')}>
+        {/* as a sticky bar the heading is for screen readers only, to keep the bar short */}
+        <h2 id="commit-title" className={cn('text-heading font-semibold text-ink flex items-center gap-2', p.sticky && 'sr-only')}>
           <GitCommitHorizontal size={20} aria-hidden="true" />
           {copy.commit.title}
         </h2>
@@ -207,13 +214,17 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
           </div>
         )}
         <label htmlFor="commit-message" className={cn('flex flex-col gap-1 text-body font-semibold text-ink', p.sticky && !p.canCommit && 'sr-only')}>
-          {copy.commit.message}
+          {/* as a sticky bar the character counter shares the label's row, to keep the bar short */}
+          <span className="flex items-baseline justify-between gap-2">
+            {copy.commit.message}
+            {p.sticky && counter}
+          </span>
           <Textarea
             ref={messageRef}
             id="commit-message"
             data-testid="commit-message"
             data-focus-id="commit-message"
-            rows={2}
+            rows={p.sticky ? 1 : 2}
             maxLength={MESSAGE_MAX}
             disabled={!p.canCommit}
             value={p.message}
@@ -221,11 +232,9 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
             aria-invalid={showEmptyError}
             aria-describedby={`commit-count${showEmptyError || commitError ? ` ${errId}` : ''}`}
             onChange={(e) => p.onMessage(e.target.value)}
-            className="font-normal"
+            className={cn('font-normal', p.sticky && 'min-h-10')}
           />
-          <span id="commit-count" className="text-small font-normal text-ink-muted text-right tabular-nums">
-            {p.message.length} / {MESSAGE_MAX}
-          </span>
+          {!p.sticky && counter}
         </label>
         {(showEmptyError || commitError) && (
           <p id={errId} role="alert" className="text-small text-conflict font-semibold">
@@ -239,7 +248,7 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
           </div>
         )}
         {p.lastCommit && (
-          <div className="flex flex-wrap items-center gap-3 p-3 rounded-[var(--radius-row)] bg-resolved-bg text-resolved" data-testid="commit-success">
+          <div className={cn('flex flex-wrap items-center rounded-[var(--radius-row)] bg-resolved-bg text-resolved', p.sticky ? 'gap-x-3 gap-y-0 px-3 py-1' : 'gap-3 p-3')} data-testid="commit-success">
             <CircleCheck size={18} aria-hidden="true" />
             <code className="font-mono text-mono font-semibold" data-testid="commit-id">{shortId(p.lastCommit.id)}</code>
             <Button
@@ -253,8 +262,10 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
               <Copy size={14} aria-hidden="true" />
               {copied ? copy.commit.copied : null}
             </Button>
-            <span className="text-small">{copy.commit.done(roleLabel(p.lastCommit.role), showTime(p.lastCommit.at))}</span>
-            <a href="#/history" data-testid="history-link" data-focus-id="history-link" className="text-small font-semibold text-violet underline underline-offset-4">
+            {/* as a sticky bar: id, copy and the history link on one row, this text on the row below */}
+            <span className={cn('text-small', p.sticky && 'order-last basis-full pb-1')}>{copy.commit.done(roleLabel(p.lastCommit.role), showTime(p.lastCommit.at))}</span>
+            {/* at least 40 px tall to tap (review-ui 14.6) */}
+            <a href="#/history" data-testid="history-link" data-focus-id="history-link" className="inline-flex items-center min-h-10 text-small font-semibold text-violet underline underline-offset-4">
               {copy.commit.viewHistory}
             </a>
           </div>

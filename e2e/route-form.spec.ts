@@ -438,10 +438,19 @@ for (const theme of ['light', 'dark'] as const) {
       // let the last 360 ms seam-close animation finish
       await page.waitForTimeout(600);
       await page.screenshot({ path: `e2e/__screens__/route-form-signoff-ready-${w}-${theme}.png`, fullPage: true });
+      // narrow: a full-page capture stretches the viewport and so misplaces the sticky bars; also capture what a
+      // phone shows, with the Reconciled list in view behind the sticky bars
+      const viewportShot = async (name: string, testId: string) => {
+        if (w !== 390) return;
+        await page.getByTestId(testId).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        await page.screenshot({ path: `e2e/__screens__/route-form-${name}-390-viewport-${theme}.png` });
+      };
+      await viewportShot('signoff-ready', 'merged-list');
       await page.getByTestId('sign-off').click();
       await expect(page.getByTestId('commit-success')).toBeVisible();
       await page.mouse.move(0, 0);
       await page.screenshot({ path: `e2e/__screens__/route-form-signed-off-${w}-${theme}.png`, fullPage: true });
+      await viewportShot('signed-off', 'merged-list');
       await decide(page, 'amoxicillin-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
       await closeSheet();
       await decide(page, 'omeprazole-cap', 'option-choose-gp', 'VERIFIED_WITH_PRESCRIBER');
@@ -457,6 +466,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('blame-amoxicillin-cap')).toBeVisible();
       await page.mouse.move(0, 0);
       await page.screenshot({ path: `e2e/__screens__/route-form-history-list-${w}-${theme}.png`, fullPage: true });
+      await viewportShot('history-list', 'commit-list');
       // History Decisions tab
       await page.getByTestId('tab-decisions').click();
       await expect(page.getByTestId('decision-amoxicillin-cap::FORM')).toBeVisible();

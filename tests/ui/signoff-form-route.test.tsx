@@ -102,6 +102,8 @@ describe('review-ui: form and route on the Reconciled list', () => {
     expect(amox.textContent).toContain('Form Not stated, Route Not stated');
     expect(screen.getByTestId('merged-line-metformin-tab').textContent).toContain('Form Tablet, Route Oral');
     expect(amox.querySelector('[data-field="form"]')?.className).toContain('italic');
+    // quiet: the small size survives (tailwind-merge once dropped `text-small` next to `text-ink-muted`)
+    expect(screen.getByTestId('merged-formroute-amoxicillin-cap').className.split(' ')).toEqual(expect.arrayContaining(['text-small', 'text-ink-muted']));
     expect(screen.getByTestId('merged-line-metformin-tab').querySelector('[data-field="form"]')?.className).not.toContain('italic');
   });
 
@@ -187,6 +189,11 @@ describe('review-ui: form and route on the History List and "Last changed" lines
     expect(code.tagName).toBe('CODE');
     expect(code.textContent).toBe(short[0]);
     expect(code.className).toContain('font-mono');
+    // every commit id on the line is monospace, the "Decided in" one too (review-ui 9.5)
+    const ids = [...screen.getByTestId('blame-metformin-tab').querySelectorAll('code')].map((c) => [c.textContent, c.className.includes('font-mono')]);
+    expect(ids).toEqual([[short[0], true], [short[2], true]]);
+    // the decision statement sits on its own line
+    expect(screen.getByTestId('blame-decision-metformin-tab').className.split(' ')).toContain('block');
   });
 
   // Validates: review-ui 9.3

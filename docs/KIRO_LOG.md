@@ -453,6 +453,33 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
   - After the sign-off fix, the counters were taller than 64 px, because they wrapped. Pill widths were 122 + 124 + 104 plus gaps, more than 358 px. The pills were tightened to 116 + 118 + 98.
   - It passes 3 of 3 now, including a sign-off from the bar on Clean.
 - Looked at viewport captures at 390 px, light and dark (scrolled middle, end, sheet open). The temporary capture spec `e2e/tmp-look.spec.ts` was deleted, not committed.
+### Third ui-critic pass on the sign-off and History screens, and fixes
+- Screens: the route-form matrix (signoff-ready, signed-off, history-diff, history-list, history-decisions) at 1440, 1024 and 390 in light and dark, plus Hero `history-1440`.
+- `e2e/route-form.spec.ts` now also saves viewport captures at 390 (`route-form-{signoff-ready,signed-off,history-list}-390-viewport-*`). A full-page capture stretches the viewport and so misplaces sticky bars.
+- The Kiro agent's own look before the critic found the form-route words at 16 px instead of 13 px. Cause: `cn` (tailwind-merge) read the project sizes (`text-small` …) as colours and dropped them next to a colour class.
+- ui-critic (read-only, no shell, worked from the captures and source) reported 2 high, 6 medium and 8 low findings.
+- Fixed:
+  - H1, the size problem app-wide. `src/ui/lib/utils.ts` registers the seven `--text-*` sizes with `extendTailwindMerge` as the `text` theme scale. Pills, the commit heading, the "Last changed" toggle, the nav and the role toggle now render at their designed sizes, which changes text size across the app. Test `tests/ui/cn.test.ts` failed 8 of 8 on the old `utils.ts` and passes 8 of 8. The local workarounds were reverted.
+  - M1, review-ui 9.5: the commit id in "Decided in …" is now monospace too (`DecidedIn` splits `copy.history.decidedIn` at its id slot).
+  - M2: the decision text is on its own line under "Last changed in <id>". The test checks both ids are `<code>` with `font-mono` and that the second statement is a block; it failed on the old `HistoryView.tsx`.
+  - M4: the sticky bar after a sign-off went from 318 px to 222 px (measured). In sticky mode the heading is sr-only, the message field is one row, the character counter sits on the label row, and the success block has id, copy and View history on one row with the "Signed off by …" text below.
+  - M5, review-ui 14.6: "View history" is at least 40 px tall.
+  - L6, DESIGN_SYSTEM elevation: the sticky bar has no shadow.
+  - `e2e/narrow-bars.spec.ts` checks the link height, the bar height after sign-off (at most 240 px) and the absent shadow. It failed on the old `Panels.tsx` (link 18 px).
+- Not changed, for the human:
+  - H2 (high), review-ui 8.5 and UX_SPEC 5.9: after a sign-off, rows read "Decided" and the counter "3 agreed". This is the carried-decisions reading already under "Decisions" below.
+  - M3: carried decisions read "Decided in <new commit>" and fill the new commit's Decisions tab. This follows MERGE_SEMANTICS `lastDecision` and commit `resolutions` as written.
+  - M4 remainder: after a sign-off the bar still shows the message field and an enabled Sign off. review-ui 8.2 requires them enabled while `canCommit` is true, and UX_SPEC 5.6 asks for a bar showing "Sign off".
+  - M6: "Not stated, Not stated" does not say which is form and which is route for a sighted reader. The field names are sr-only, as in the chart cells (UX_SPEC 5.8 says "as in the chart cells"). Visible labels would be a design change.
+- Not changed, pre-existing and outside these items:
+  - L1: empty space between the chart and the Reconciled list at 1440.
+  - L2: commit panel padding 16 px against the strip's 24 px.
+  - L3: no optional name field (UX_SPEC 5.9).
+  - L4: the strip pill reads "Route", not "Route conflict"; "Current decision" shows no checked radio; a few strings are not in the deck ("What each source says", "Current decision", "Sign-offs", `aria-label="to"`).
+  - L5: `transition-opacity` on the sheet and dialog close buttons, and sheet durations of 500 ms and 300 ms.
+  - L7: low-contrast active History tab, and a stray edge line.
+  - L8: a hover fill on the nav in the Hero `history-1440` capture.
+- Checks after the fixes: typecheck, lint, test (671 of 671), test:props (39 of 39), `--check` (lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (129 of 129).
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.
