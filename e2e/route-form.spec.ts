@@ -366,8 +366,6 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByTestId('view-markers').click();
       await expect(page.getByTestId('markers')).toBeVisible();
       await expect(page.getByTestId('view-markers')).toHaveAttribute('data-state', 'on');
-      // the toggle's colour transition (shadcn toggle-group) must finish before the capture
-      await page.waitForTimeout(400);
       await shot('markers');
       await page.getByTestId('view-chart').click();
       // sign off, change a form and a route, sign off again, then History

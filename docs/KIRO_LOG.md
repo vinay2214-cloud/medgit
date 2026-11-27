@@ -347,6 +347,16 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (640 of 640), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (118 of 118). The legacy fixture imports and verifies.
 - Safety reviewer: not run; no file in `src/core` changed.
 - Hooks: no block and no hook output observed.
+### Toggle colour transition removed (human decision 6; review-ui 5.6, 15.4)
+- `src/ui/components/ui/toggle-group.tsx`: `transition-colors` removed from the base classes (a class-only change to a generated component, as DESIGN_SYSTEM section 4 allows). The reduced-motion rule in `index.css` is unchanged.
+- Test `e2e/toggle-motion.spec.ts`, with and without reduced motion: every filter, view and role toggle item has a computed transition duration of 0s, and the Markers item has the violet background in the frame after the click.
+  - With the old class (stashed, then popped back), the no-preference run failed: 10 items with `transition-property: color, background-color, …` at 0.15s.
+  - The reduced-motion run passed on both versions, as expected.
+- `e2e/route-form.spec.ts` no longer waits 400 ms before the markers capture.
+- Not changed, flagged: `transition-colors` is still in `ui/button.tsx` and `ui/dropdown-menu.tsx`, and `transition-all` in `ui/tabs.tsx`.
+- Checks: typecheck, lint, test (640 of 640), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (120 of 120). The legacy fixture imports and verifies.
+- Safety reviewer: not run; no file in `src/core` changed.
+- Hooks: no block and no hook output observed.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

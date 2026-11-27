@@ -10,7 +10,7 @@ import { cn } from '@ui/lib/utils';
 type Size = 'default' | 'sm' | 'lg';
 
 const toggleVariants = {
-  base: 'inline-flex items-center justify-center rounded-[var(--radius-row)] text-body font-medium ring-offset-bg transition-colors hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
+  base: 'inline-flex items-center justify-center rounded-[var(--radius-row)] text-body font-medium ring-offset-bg hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
   sizes: {
     default: 'h-10 px-3',
     sm: 'h-9 px-2.5',
