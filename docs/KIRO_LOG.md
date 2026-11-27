@@ -248,6 +248,14 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (608 of 608), test:props at 100 runs (38 of 38), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (101 of 101). Legacy fixture imports and verifies.
 - Safety reviewer: not run; task 10 changes no file in `src/core`.
 - Hooks: no block and no hook output observed for any edit.
+### Contract edits: 6.3 wording and select placeholder copy (route-form-compare 6.3, 6.6; human answers after task 7)
+- How: the human turned on the protected-file override for one session (`MEDGIT_ALLOW_PROTECTED=1`, checked in the shell before editing). The Kiro agent made the edits below under that override, as the human listed them.
+- `.kiro/specs/route-form-compare/requirements.md` 6.3: the quoted "Accept this value" replaced by a reference to the copy-deck text "Use {source} value: {value}" (key `strip.use` in `src/ui/copy.ts`). Nothing else changed; criterion numbers unchanged, so no `_Requirements_` or `// Validates` line changed.
+- `docs/UX_SPEC.md` 8.1: rows `strip.chooseForm` "Choose a form" (after the form rows) and `strip.chooseRoute` "Choose a route" (after the route rows). Keys follow `strip.chooseFrequency` and `strip.chooseStatus` in `copy.ts`.
+- `src/ui/copy.ts`: `strip.chooseForm` and `strip.chooseRoute` with the same strings. Not wired into any component yet; the FORM and ROUTE select still has no placeholder.
+- Mutation: `strip.chooseRoute` row changed to "Choose a rout"; the copy-deck test (review-ui 16.2) failed with `strip.chooseRoute: "Choose a rout" -> "Choose a route"`, then passed after the restore. Git blob `14da16d` was the same before the mutation and after the restore. The SHA-256 taken "before" was run in parallel with the mutating edit and hashed the mutated file; recomputing the mutated text gave the same value, so the restore is byte for byte.
+- Checks: typecheck, lint, test (608 of 608), check-traceability `--strict`, check-compliance.
+- Hooks: no block and no hook output observed for any edit, including the protected files under the override.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.

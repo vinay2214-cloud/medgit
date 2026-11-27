@@ -245,6 +245,7 @@ Normaliser issues text (messy scenario): "Could not recognise '{name}'. It is ke
 | form.ointment | Ointment |
 | form.eye-drops | Eye drops |
 | form.patch | Patch |
+| strip.chooseForm | Choose a form |
 | route.oral | Oral |
 | route.sublingual | Sublingual |
 | route.inhaled | Inhaled |
@@ -255,6 +256,7 @@ Normaliser issues text (messy scenario): "Could not recognise '{name}'. It is ke
 | route.intravenous | Intravenous |
 | route.intramuscular | Intramuscular |
 | route.subcutaneous | Subcutaneous |
+| strip.chooseRoute | Choose a route |
 
 ### 8.2 FHIR import (fhir-import)
 

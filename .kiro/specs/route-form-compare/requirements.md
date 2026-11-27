@@ -79,7 +79,7 @@ Cross-spec note: `submission-polish` 1.1 says the limits note states that route 
 #### Acceptance Criteria
 1. WHEN a source states a form or route, THE source cell SHALL show it; WHEN a medicine has a FORM or ROUTE conflict, EACH claimant's cell SHALL show the word or "Not stated" for that field, underlined with the source's thread colour.
 2. THE row SHALL show a "Form" or "Route" pill for each FORM or ROUTE conflict, and the row's accessible name SHALL include "Form" or "Route" among its kinds.
-3. THE decision strip SHALL offer, for a FORM or ROUTE conflict, one "Accept this value" choice per claimant and a custom value picked from the vocabulary in a select control, never typed as free text.
+3. THE decision strip SHALL offer, for a FORM or ROUTE conflict, one choice per claimant with the copy-deck text "Use {source} value: {value}" (key strip.use in src/ui/copy.ts) and a custom value picked from the vocabulary in a select control, never typed as free text.
 4. THE Problems panel SHALL list each of the four new issue codes with its copy-deck text.
 5. THE limits note SHALL state that MedGit compares strength, frequency, status, dosage form and route as written in each list, and that it does not read form or route out of medicine names.
 6. EVERY new user-facing string SHALL come from `src/ui/copy.ts` and SHALL match the copy deck in `docs/UX_SPEC.md`, and SHALL NOT contain dosing advice or the words banned in `.kiro/steering/clinical-safety.md`.

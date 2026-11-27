@@ -59,6 +59,8 @@ export const copy = {
     reasonPlaceholder: 'Choose a reason',
     chooseFrequency: 'Choose a frequency',
     chooseStatus: 'Choose a status',
+    chooseForm: 'Choose a form',
+    chooseRoute: 'Choose a route',
     note: 'Note (optional)',
     apply: 'Apply decision',
     escalate: 'Escalate to pharmacist',
