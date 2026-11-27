@@ -18,24 +18,67 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 
 // ------------------------------------------------------------------ summary bar
 
-export function SummaryBar({ counters, filter, boardView, onFilter, onBoardView }: { counters: Counters; filter: Filter; boardView: BoardView; onFilter: (f: Filter) => void; onBoardView: (v: BoardView) => void }) {
-  const counter = 'inline-flex items-center gap-2 h-10 px-3 rounded-[var(--radius-row)] text-body font-semibold tabular-nums';
+interface SummaryProps {
+  counters: Counters;
+  filter: Filter;
+  boardView: BoardView;
+  onFilter: (f: Filter) => void;
+  onBoardView: (v: BoardView) => void;
+}
+
+/** The three counters. `compact` (narrow screens): smaller pills on one line, for the sticky top bar. */
+export function SummaryCounters({ counters, compact = false }: { counters: Counters; compact?: boolean }) {
+  const counter = cn(
+    'inline-flex items-center rounded-[var(--radius-row)] font-semibold tabular-nums whitespace-nowrap',
+    compact ? 'gap-1 h-8 px-1.5 text-small' : 'gap-2 h-10 px-3 text-body',
+  );
+  const icon = compact ? 16 : 18;
+  return (
+    <ul className={cn('flex flex-wrap items-center', compact ? 'gap-1' : 'gap-2')} aria-label="Summary">
+      <li data-testid="counter-open" className={cn(counter, counters.toDecide ? 'bg-conflict-bg text-conflict' : 'bg-resolved-bg text-resolved')}>
+        {counters.toDecide ? <TriangleAlert size={icon} aria-hidden="true" /> : <CircleCheck size={icon} aria-hidden="true" />}
+        {copy.summary.toDecide(counters.toDecide)}
+      </li>
+      <li data-testid="counter-escalated" className={cn(counter, counters.escalated ? 'bg-escalated-bg text-escalated' : 'bg-surface-2 text-ink-muted')}>
+        <UserRoundCheck size={icon} aria-hidden="true" />
+        {copy.summary.escalated(counters.escalated)}
+      </li>
+      <li data-testid="counter-agreed" className={cn(counter, 'bg-agreed-bg text-agreed')}>
+        <Check size={icon} aria-hidden="true" />
+        {copy.summary.agreed(counters.agreed)}
+      </li>
+    </ul>
+  );
+}
+
+/**
+ * Summary bar: counters, filter and view toggle on one bar (wide and medium). On narrow screens (`split`) the
+ * counters go in a short sticky bar at the top and the filter and view controls scroll with the page.
+ * Validates: review-ui 3.1 to 3.5, 13.3
+ */
+export function SummaryBar(p: SummaryProps & { split?: boolean }) {
+  if (p.split) {
+    return (
+      <>
+        <div className="sticky top-0 z-10 bg-bg py-2 border-b border-line" data-testid="summary-sticky">
+          <SummaryCounters counters={p.counters} compact />
+        </div>
+        <div className="py-3 border-b border-line">
+          <SummaryControls {...p} />
+        </div>
+      </>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-3 border-b border-line">
-      <ul className="flex flex-wrap items-center gap-2" aria-label="Summary">
-        <li data-testid="counter-open" className={cn(counter, counters.toDecide ? 'bg-conflict-bg text-conflict' : 'bg-resolved-bg text-resolved')}>
-          {counters.toDecide ? <TriangleAlert size={18} aria-hidden="true" /> : <CircleCheck size={18} aria-hidden="true" />}
-          {copy.summary.toDecide(counters.toDecide)}
-        </li>
-        <li data-testid="counter-escalated" className={cn(counter, counters.escalated ? 'bg-escalated-bg text-escalated' : 'bg-surface-2 text-ink-muted')}>
-          <UserRoundCheck size={18} aria-hidden="true" />
-          {copy.summary.escalated(counters.escalated)}
-        </li>
-        <li data-testid="counter-agreed" className={cn(counter, 'bg-agreed-bg text-agreed')}>
-          <Check size={18} aria-hidden="true" />
-          {copy.summary.agreed(counters.agreed)}
-        </li>
-      </ul>
+      <SummaryCounters counters={p.counters} />
+      <SummaryControls {...p} />
+    </div>
+  );
+}
+
+function SummaryControls({ filter, boardView, onFilter, onBoardView }: SummaryProps) {
+  return (
       <div className="flex flex-wrap items-center gap-4 ml-auto min-w-0">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span id="filter-label" className="text-small text-ink-muted">{copy.summary.filter}</span>
@@ -55,7 +98,6 @@ export function SummaryBar({ counters, filter, boardView, onFilter, onBoardView 
           </ToggleGroup>
         </div>
       </div>
-    </div>
   );
 }
 
@@ -132,18 +174,37 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
     p.onCommit();
   };
 
+  // narrow (review-ui 13.3, UX_SPEC 5.6): a sticky bottom bar, edge to edge, sitting on the notice bar;
+  // while differences remain it is one short row (why it is disabled, and Sign off)
+  const compact = p.sticky && !p.canCommit;
+  const signOff = (
+    <Button data-testid="sign-off" disabled={!p.canCommit} onClick={submit} className={compact ? 'shrink-0' : undefined}>
+      {copy.commit.cta}
+    </Button>
+  );
+
   return (
-    <section aria-labelledby="commit-title" className={cn('bg-surface border border-line rounded-[var(--radius-row)] relative', p.sticky && 'sticky bottom-0 z-10 shadow-[var(--shadow-pop)]')} data-testid="commit-panel">
+    <section
+      aria-labelledby="commit-title"
+      className={cn(
+        'bg-surface border border-line relative',
+        p.sticky ? 'sticky bottom-[var(--notice-bar-h)] z-10 -mx-4 border-x-0 rounded-t-[var(--radius-row)] shadow-[var(--shadow-pop)]' : 'rounded-[var(--radius-row)]',
+      )}
+      data-testid="commit-panel"
+    >
       <SeamLine state={seam} className="absolute top-0 left-0" />
-      <div className="px-4 pt-4 pb-4 flex flex-col gap-3">
-        <h2 id="commit-title" className="text-heading font-semibold text-ink flex items-center gap-2">
+      <div className={cn('px-4 flex flex-col', p.sticky ? 'py-3 gap-2' : 'pt-4 pb-4 gap-3')}>
+        <h2 id="commit-title" className={cn('text-heading font-semibold text-ink flex items-center gap-2', compact && 'sr-only')}>
           <GitCommitHorizontal size={20} aria-hidden="true" />
           {copy.commit.title}
         </h2>
         {!p.canCommit && (
-          <p className="text-body text-ink" data-testid="commit-disabled-reason">
-            {copy.commit.disabled(p.pendingCount)}
-          </p>
+          <div className={cn(compact && 'flex items-center gap-3')}>
+            <p className={cn('text-ink', compact ? 'text-small flex-1 min-w-0' : 'text-body')} data-testid="commit-disabled-reason">
+              {copy.commit.disabled(p.pendingCount)}
+            </p>
+            {compact && signOff}
+          </div>
         )}
         <label htmlFor="commit-message" className={cn('flex flex-col gap-1 text-body font-semibold text-ink', p.sticky && !p.canCommit && 'sr-only')}>
           {copy.commit.message}
@@ -171,12 +232,12 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
             {showEmptyError ? copy.err.MESSAGE_REQUIRED : copyForError(commitError?.code ?? 'generic')}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button data-testid="sign-off" disabled={!p.canCommit} onClick={submit}>
-            {copy.commit.cta}
-          </Button>
-          <span className="text-small text-ink-muted">{roleLabel(p.role)}</span>
-        </div>
+        {!compact && (
+          <div className="flex flex-wrap items-center gap-3">
+            {signOff}
+            <span className="text-small text-ink-muted">{roleLabel(p.role)}</span>
+          </div>
+        )}
         {p.lastCommit && (
           <div className="flex flex-wrap items-center gap-3 p-3 rounded-[var(--radius-row)] bg-resolved-bg text-resolved" data-testid="commit-success">
             <CircleCheck size={18} aria-hidden="true" />

@@ -149,6 +149,20 @@ export function ReconcileView() {
 
   const head = state.history[state.history.length - 1];
   const lastCommit = state.ui.lastCommitId && head?.id === state.ui.lastCommitId ? { id: head.id, role: head.author.role, at: head.at } : null;
+  const commitPanel = (
+    <CommitPanel
+      pendingCount={draft.pendingCount}
+      escalatedOnly={counters.toDecide === 0 && counters.escalated > 0}
+      canCommit={draft.canCommit}
+      message={state.ui.commitMessage}
+      role={state.role}
+      error={state.lastError}
+      lastCommit={lastCommit}
+      sticky={layout === 'narrow'}
+      onMessage={(text) => dispatch({ type: 'SET_COMMIT_MESSAGE', text })}
+      onCommit={() => dispatch({ type: 'COMMIT', at: systemClock.now() })}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -163,15 +177,15 @@ export function ReconcileView() {
         </p>
       </div>
 
-      <div className={layout === 'narrow' ? 'sticky top-0 z-10 bg-bg' : undefined}>
-        <SummaryBar
-          counters={counters}
-          filter={state.ui.filter}
-          boardView={state.ui.boardView}
-          onFilter={(filter) => dispatch({ type: 'SET_FILTER', filter })}
-          onBoardView={(view) => dispatch({ type: 'SET_BOARD_VIEW', view })}
-        />
-      </div>
+      {/* narrow: only the counters stick to the top (a short bar); the filter and view controls scroll */}
+      <SummaryBar
+        split={layout === 'narrow'}
+        counters={counters}
+        filter={state.ui.filter}
+        boardView={state.ui.boardView}
+        onFilter={(filter) => dispatch({ type: 'SET_FILTER', filter })}
+        onBoardView={(view) => dispatch({ type: 'SET_BOARD_VIEW', view })}
+      />
 
       <IssuesPanel groups={issues} open={problemsOpen} onToggle={setProblemsOpen} />
 
@@ -207,21 +221,18 @@ export function ReconcileView() {
         </>
       )}
 
-      <div className={layout === 'wide' ? 'grid grid-cols-[minmax(0,1fr)_400px] gap-6 items-start' : 'flex flex-col gap-4'}>
-        <MergedList view={merged} />
-        <CommitPanel
-          pendingCount={draft.pendingCount}
-          escalatedOnly={counters.toDecide === 0 && counters.escalated > 0}
-          canCommit={draft.canCommit}
-          message={state.ui.commitMessage}
-          role={state.role}
-          error={state.lastError}
-          lastCommit={lastCommit}
-          sticky={layout === 'narrow'}
-          onMessage={(text) => dispatch({ type: 'SET_COMMIT_MESSAGE', text })}
-          onCommit={() => dispatch({ type: 'COMMIT', at: systemClock.now() })}
-        />
-      </div>
+      {layout === 'narrow' ? (
+        <>
+          <MergedList view={merged} />
+          {/* a direct child of the view, so it sticks to the bottom while the whole page scrolls (review-ui 13.3) */}
+          {commitPanel}
+        </>
+      ) : (
+        <div className={layout === 'wide' ? 'grid grid-cols-[minmax(0,1fr)_400px] gap-6 items-start' : 'flex flex-col gap-4'}>
+          <MergedList view={merged} />
+          {commitPanel}
+        </div>
+      )}
     </div>
   );
 }

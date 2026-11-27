@@ -437,6 +437,22 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Test first: `e2e/notice-narrow.spec.ts` (light and dark, 390x844). The notice must be inside the viewport and topmost at its centre on Start, on Reconcile scrolled to 0, 25, 50, 75 and 100 %, with the sheet open, and on History scrolled to 0, 50 and 100 %. It also checks for no sideways scroll. The old code failed at the first check ("start, top": bottom edge outside the viewport). With the sheet open, the probe gives the footer `pointer-events: auto`, because Radix sets `pointer-events: none` on the body and hit testing skips such elements. The check therefore follows paint order.
 - `e2e/review.spec.ts` (review-ui 13.3): the bottom-sheet check now expects the sheet to end on the notice bar, not at the viewport edge.
 - Looked at viewport captures at 390 px, light and dark: the bar is legible while scrolled and below the open sheet.
+### Narrow layout: sticky sign-off bar and a shorter sticky summary (review-ui 8.1, 13.3, 13.4)
+- Item (e) was clean (all checks passed, captures reviewed), so this item went ahead.
+- Before, at 390 px:
+  - The commit panel was `sticky bottom-0`, but inside the container it shared with the Reconciled list, so it stuck only while that list was on screen.
+  - The sticky summary (counters on two lines, filter, view toggle) took about 230 px.
+- `ReconcileView.tsx`: below 768 px the commit panel is a direct child of the view, so it sticks for the whole page. It sits on the notice bar (`bottom-[var(--notice-bar-h)]`), edge to edge.
+- `Panels.tsx` `CommitPanel`: while differences remain, the sticky bar is one row with "Resolve {n} more differences to sign off." (`commit.disabled`) and Sign off. The heading is sr-only. Once everything is decided, it shows the message field, the counter and Sign off as before.
+- `Panels.tsx` `SummaryBar`: split into `SummaryCounters` and the controls. Below 768 px only the counters stick to the top, in compact pills on one line (about 48 px). The filter and view controls scroll with the page. Wider layouts are unchanged.
+- `index.css`: below 768 px, `scroll-padding-top` 3.5rem and `scroll-padding-bottom` (notice bar plus 6rem), so a focused row is not hidden under either bar.
+- Judgement, flagged: UX_SPEC 5.6 says "Summary bar stays at the top and is sticky". Here only the counters of the summary bar stick, as the human asked for a shorter sticky summary.
+- Test first: `e2e/narrow-bars.spec.ts` (390x844, light and dark, plus a sign-off on Clean). It failed 3 of 3 on the old layout:
+  - Hero at scroll 0: the bar's bottom was not on the notice bar.
+  - Clean: the bar's bottom was at 2136 px, expected 808.
+  - After the sign-off fix, the counters were taller than 64 px, because they wrapped. Pill widths were 122 + 124 + 104 plus gaps, more than 358 px. The pills were tightened to 116 + 118 + 98.
+  - It passes 3 of 3 now, including a sign-off from the bar on Clean.
+- Looked at viewport captures at 390 px, light and dark (scrolled middle, end, sheet open). The temporary capture spec `e2e/tmp-look.spec.ts` was deleted, not committed.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

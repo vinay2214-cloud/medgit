@@ -94,3 +94,7 @@ For every task that changes what the user sees: use the shadcn MCP and Context7 
 - [x] 19. No transitions outside the seam
   - Remove `transition-colors` from `ui/button.tsx` and the `ui/dropdown-menu.tsx` items, and `transition-all` from `ui/tabs.tsx`. Test: `e2e/toggle-motion.spec.ts` scans every element on Start, Reconcile, both open menus and History, with and without reduced motion; only the seam line may transition, and with reduced motion not even the seam does.
   - _Requirements: 5.3, 5.6, 15.4_
+
+- [x] 20. Narrow layout: a sign-off bar that sticks while the page scrolls, and a shorter sticky summary
+  - Below 768 px the commit panel is a direct child of the view, so it sticks to the bottom (on the synthetic-data notice bar) for the whole page; while differences remain it is one row with the disabled reason and Sign off. Only the counters stick to the top, on one line; the filter and view controls scroll with the page. Test: `e2e/narrow-bars.spec.ts`.
+  - _Requirements: 8.1, 13.3, 13.4_
