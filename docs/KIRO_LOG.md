@@ -379,6 +379,23 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (642 of 642), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (122 of 122). The legacy fixture imports and verifies.
 - Safety reviewer: not run; no file in `src/core` changed.
 - Hooks: no block and no hook output observed.
+### route-form-compare task 13: checkpoint run, not ticked
+- Full run, all passing:
+  - typecheck and lint.
+  - test: 642 of 642.
+  - test:props at 100 runs: 39 of 39, run twice.
+  - `--check`: self-test 17 cases; clean 5/0, hero 3/6, messy 1/7 and route-form 3/5 (clean/conflicts), unchanged.
+  - validate:data, check-traceability `--strict`, check-compliance.
+  - e2e: 122 of 122.
+  - The legacy fixture `tests/fixtures/casefile-legacy-hero.json` imports and `verifyChain` passes.
+- Oracle mutations from `docs/reference/ORACLE_PLAN.md` (Kiro agent, `/tmp/medgit-oracle-mut.py`, each restored byte for byte, SHA-256 `81859c28…5c68` before and after):
+  - (a) Absent form equal to any form: exit 1, `MISMATCH self-test 'form stated vs not stated'` and the foreign-character self-test case.
+  - (b) Fill an absent form from the formulary: exit 1, the same two self-test mismatches plus `MISMATCH route-form conflicts` and `MISMATCH route-form formRoute`.
+  - After the restore, `--check` was all ok.
+- Not ticked: the "Pending change" note is still at line 5 of `docs/MERGE_SEMANTICS.md` (read with the file-read tool). Task 13 requires its removal, and the removal is in the unapplied `docs/reference/proposed/amendments-3.md`. Items (a) and (b) of the post-task-12 plan also wait for that amendment.
+- Tools per task, for the task 13 log line: the Kiro agent in Kiro IDE ran route-form-compare tasks 0 to 13 as recorded in the entries above. The human made the protected-file edits, and the earlier ones the Kiro agent made under the override are marked as such.
+- Safety reviewer: not run; no file in `src/core` changed since task 11.
+- Hooks: no block and no hook output observed.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.
