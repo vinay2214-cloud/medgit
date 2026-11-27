@@ -50,6 +50,13 @@ function names(commit: Commit | null, parent: Commit | null): Map<string, string
   return new Map([...(parent?.entries ?? []), ...(commit?.entries ?? [])].map((e) => [e.drugKey, e.displayName]));
 }
 
+/**
+ * The text of `copy.history.lastChangedIn` before and after its `{id}`, so the id can sit alone in its own
+ * monospace `<code>` element (review-ui 9.5) while the words still come from the copy deck (review-ui 16.2).
+ */
+const ID_SLOT = '\u0000';
+const [LAST_CHANGED_BEFORE_ID = '', LAST_CHANGED_AFTER_ID = ''] = copy.history.lastChangedIn(ID_SLOT).split(ID_SLOT);
+
 const tabCls = 'h-10 data-[state=active]:shadow-none data-[state=active]:text-ink data-[state=active]:font-semibold data-[state=active]:bg-surface text-ink-muted';
 
 export function HistoryView() {
@@ -200,10 +207,14 @@ export function HistoryView() {
                         </span>
                         {lastChanged && b && (
                           <span className="text-small text-ink-muted" data-testid={`blame-${e.drugKey}`}>
-                            <code className="font-mono text-mono" data-testid={`blame-commit-${e.drugKey}`}>{shortId(b.blamedCommitId)}</code>{' '}
-                            {b.lastDecision && b.lastDecision.reasonCodes.length
-                              ? copy.history.decidedIn(shortId(b.lastDecision.commitId), b.lastDecision.reasonCodes.map((r) => copy.reason[r]).join(', '))
-                              : copy.history.agreedAll}
+                            {LAST_CHANGED_BEFORE_ID}
+                            <code className="font-mono text-mono" data-testid={`blame-commit-${e.drugKey}`}>{shortId(b.blamedCommitId)}</code>
+                            {LAST_CHANGED_AFTER_ID}{' '}
+                            <span>
+                              {b.lastDecision && b.lastDecision.reasonCodes.length
+                                ? copy.history.decidedIn(shortId(b.lastDecision.commitId), b.lastDecision.reasonCodes.map((r) => copy.reason[r]).join(', '))
+                                : copy.history.agreedAll}
+                            </span>
                           </span>
                         )}
                       </li>

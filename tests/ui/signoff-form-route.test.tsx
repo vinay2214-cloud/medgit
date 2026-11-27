@@ -171,6 +171,24 @@ describe('review-ui: form and route on the History List and "Last changed" lines
     expect(label('diff-changed-aspirin-tab-status')).toBe('Status');
   });
 
+  // Validates: review-ui 9.4, 9.5, 16.2
+  it('each "Last changed" line reads "Last changed in <id>", with the id alone in the monospace code element', () => {
+    const hero = scenarioById('hero');
+    if (!hero) throw new Error('no hero');
+    const demo = hero.demoScript.flatMap((st): Action[] => [{ type: 'SET_ROLE', role: st.role }, resolve(st.conflictId, st.decision, st.reasonCode)]);
+    const s = load('hero', [...demo, ...commit('Hero')]);
+    const short = s.history.map((c) => c.id.slice(0, 7));
+    renderHistoryList(s, true);
+    // hero blame (expectedAfterDemoScript): atorvastatin blamed 0, never decided; metformin blamed 0, decided in 2
+    expect(screen.getByTestId('blame-atorvastatin-tab').textContent).toBe(`Last changed in ${short[0]} Agreed by all sources`);
+    expect(screen.getByTestId('blame-metformin-tab').textContent).toBe(`Last changed in ${short[0]} Decided in ${short[2]}: Confirmed with patient`);
+    expect(screen.getByTestId('blame-aspirin-tab').textContent).toBe(`Last changed in ${short[2]} Decided in ${short[2]}: Verified with prescriber`);
+    const code = screen.getByTestId('blame-commit-metformin-tab');
+    expect(code.tagName).toBe('CODE');
+    expect(code.textContent).toBe(short[0]);
+    expect(code.className).toContain('font-mono');
+  });
+
   // Validates: review-ui 9.3
   it('Hero commits (prior and new) gain no words on any line', () => {
     const hero = scenarioById('hero');

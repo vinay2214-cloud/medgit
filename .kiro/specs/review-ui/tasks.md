@@ -88,5 +88,5 @@ For every task that changes what the user sees: use the shadcn MCP and Context7 
     - _Requirements: 7.1, 9.3, 9.4_
   - [x] 18.2 History Changes field labels from `copy.history.field`. Tests: `tests/ui/signoff-form-route.test.tsx`, `e2e/route-form.spec.ts`.
     - _Requirements: 9.3, 16.2_
-  - [ ] 18.3 The "Last changed" line label from `copy.history.lastChangedIn`, the id alone in its monospace `<code>`.
+  - [x] 18.3 The "Last changed" line label from `copy.history.lastChangedIn`, the id alone in its monospace `<code>`.
     - _Requirements: 9.4, 9.5, 16.2_

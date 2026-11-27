@@ -191,7 +191,7 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('strip')).toHaveAttribute('data-conflict', 'salbutamol-inhaler::ROUTE');
   });
 
-  // Validates: route-form-compare 5.1, 6.1, review-ui 7.1, 9.3, 9.4, 16.2
+  // Validates: route-form-compare 5.1, 6.1, review-ui 7.1, 9.3, 9.4, 9.5, 16.2
   test('History shows a form and a route change between two sign-offs, in copy-deck words', async ({ page }) => {
     await openRouteForm(page);
     await decide(page, 'amoxicillin-cap', 'option-choose-hospital');
@@ -230,6 +230,10 @@ test.describe('wide layout', () => {
     await expect(words('list-formroute-omeprazole-cap')).toHaveText(['Not stated', 'Not stated']);
     await page.getByTestId('toggle-last-changed').click();
     await expect(page.getByTestId('blame-omeprazole-cap')).toBeVisible();
+    // the blame label (history.lastChangedIn), with the short id alone in its code element (review-ui 9.4, 9.5)
+    const blamed = (await page.getByTestId('blame-commit-omeprazole-cap').textContent()) ?? '';
+    expect(blamed).toMatch(/^[0-9a-f]{7}$/);
+    await expect(page.getByTestId('blame-omeprazole-cap')).toContainText(`Last changed in ${blamed} Decided in `);
     await expect(words('list-formroute-omeprazole-cap')).toHaveText(['Not stated', 'Not stated']);
     await expect(page.getByTestId('list-formroute-atorvastatin-tab')).toHaveCount(0);
     await page.getByTestId('tab-changes').click();
