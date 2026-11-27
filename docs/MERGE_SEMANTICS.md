@@ -2,8 +2,6 @@
 
 Source of truth for how lists are normalised, compared, resolved, committed and blamed. The specs in `.kiro/specs/` cite this file. If code and this file disagree, this file wins unless the human changes it.
 
-> **Pending change: dosage form and route.** Text marked **[route-form-compare]** adds dosage form and route to the comparison. It is the contract for `.kiro/specs/route-form-compare/` and is **not implemented yet**. Until that spec's checkpoint passes, the code compares strength, frequency and status only, and the app's limits note says so. The oracle changes are planned in `docs/reference/ORACLE_PLAN.md`.
-
 ## 1. Vocabulary
 
 | Git idea | MedGit meaning | Label in the UI |

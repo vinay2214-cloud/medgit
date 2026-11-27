@@ -87,7 +87,7 @@ Priority: criteria for requirements 1 to 9, 13 and 14 are **ship**. Requirement 
 **User Story:** As a user, I want to see exactly what will be signed off, and what is still missing.
 
 #### Acceptance Criteria
-1. THE view SHALL show one line per draft entry with name, strength, frequency, status and a provenance chip: "Agreed by all", "Decided: <reason>" or "Entered by hand".
+1. THE view SHALL show one line per draft entry with name, strength, frequency, status and a provenance chip: "Agreed by all", "Decided: <reason>" or "Entered by hand"; WHEN the entry states a form or route, or the medicine has a FORM or ROUTE conflict, the line SHALL also show the form and route words, each "Not stated" when absent.
 2. FOR each pending medicine, THE view SHALL show a ghost line "Waiting: <name>" in the seam colour and SHALL NOT show any provisional value for it.
 3. THE view SHALL show a count of medicines decided and of medicines waiting, and a footnote counting medicines left off by decision.
 4. THE list SHALL equal the draft's entries, in drugKey order, and SHALL never contain a value the core did not put in the draft.
@@ -108,7 +108,7 @@ Priority: criteria for requirements 1 to 9, 13 and 14 are **ship**. Requirement 
 #### Acceptance Criteria
 1. THE view SHALL show a log, newest first, with short id, message, author role and name, time, and counts of medicines and decisions.
 2. THE view SHALL show "Chain verified" with an icon when `verifyChain` succeeds and "Chain broken at commit <n>" in the conflict colours when it fails.
-3. WHEN the user selects a commit, THE view SHALL show three tabs: Changes (added, removed, changed lines, or "No changes from the previous list"), List (the commit's entries) and Decisions (each effective resolution with reason, note, role, time and a label "Entered by hand" for custom).
+3. WHEN the user selects a commit, THE view SHALL show three tabs: Changes (added, removed, changed lines, or "No changes from the previous list"), List (the commit's entries, each line with name, strength, frequency and status, and, when the entry states a form or route or the commit decided a FORM or ROUTE conflict for it, the form and route words, each "Not stated" when absent) and Decisions (each effective resolution with reason, note, role, time and a label "Entered by hand" for custom).
 4. THE List tab SHALL offer a "Last changed" toggle that adds to each line the blamed commit's short id and either "Decided in <short id>: <reason>" or "Agreed by all sources".
 5. EVERY commit id SHALL be shown in the monospace font and be copyable.
 6. WHEN the history has no commits, THE view SHALL show a plain empty message and a link to the Reconcile view.

@@ -214,7 +214,7 @@ describe('robustness and copy', () => {
     const rows = [...deck.matchAll(/^\| ([a-zA-Z][a-zA-Z.\-_]*) \| (.+) \|$/gm)].map((m) => [m[1] ?? '', m[2] ?? ''] as const).filter(([k]) => k !== 'Key');
     expect(rows.length).toBeGreaterThan(60);
     // One sample per placeholder name. A function in copy.ts takes its placeholders as parameters in deck order.
-    const SAMPLE: Record<string, string | number> = { n: 3, reason: 'R', role: 'Pharmacist', time: 'T', source: 'S', s: 5, e: 7, value: 'Patient', list: '1 and 2', buildId: 'abc1234' };
+    const SAMPLE: Record<string, string | number> = { n: 3, reason: 'R', role: 'Pharmacist', time: 'T', source: 'S', s: 5, e: 7, value: 'Patient', list: '1 and 2', buildId: 'abc1234', id: 'abc1234' };
     const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '');
     const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, p: string) => (p in SAMPLE ? String(SAMPLE[p]) : `{${p}}`));
     const lookup = (key: string, deckText: string): string | undefined => {

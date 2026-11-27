@@ -117,7 +117,7 @@ Each block shows only the field in conflict, using the value-string forms (`500 
 
 ### 5.8 Merged list
 - Title: "Reconciled list". Subtitle: "{n} medicines decided, {m} waiting" (m is `pendingDrugKeys.length`).
-- One line per decided medicine: name, strength, frequency, status, provenance chip: "Agreed by all" or "Decided: {reason}" or "Entered by hand" (manual).
+- One line per decided medicine: name, strength, frequency, status, provenance chip: "Agreed by all" or "Decided: {reason}" or "Entered by hand" (manual). When the entry states a form or route, or the medicine had a FORM or ROUTE conflict, the line also shows the form and route words quietly ("Not stated" for each that is absent), as in the chart cells.
 - Waiting medicines show as ghost lines "Waiting: {name}" with the seam colour. They are never filled in provisionally.
 - Lines excluded by a person are not listed here; a footnote counts them: "1 left off by decision".
 
@@ -134,7 +134,7 @@ Layout: two columns (log left 360 px, detail right).
   - **Changes**: added (green plus), removed (red minus), changed (from to, with an arrow icon). Empty states say "No changes from the previous list".
   - **List**: the commit's entries.
   - **Decisions**: resolutions with reason, note, role, time. Manual entries are labelled.
-- **Last changed** (a toggle on the List tab): each line shows blamed commit short id, "Last decided in {id}: {reason}" or "Agreed by all sources".
+- **Last changed** (a toggle on the List tab): each line shows blamed commit short id, "Decided in {id}: {reason}" or "Agreed by all sources".
 - All ids are monospace and copyable.
 
 ## 7. Import and export
@@ -194,7 +194,13 @@ Voice: plain, active, sentence case, no jokes, no apologies, no clinical advice.
 | commit.done | Signed off by {role} at {time} |
 | history.chainOk | Chain verified |
 | history.chainBroken | Chain broken at commit {n} |
+| history.lastChangedIn | Last changed in {id} |
 | history.noChanges | No changes from the previous list |
+| history.field.strength | Strength |
+| history.field.frequency | Frequency |
+| history.field.status | Status |
+| history.field.form | Form |
+| history.field.route | Route |
 | err.NOT_A_CLAIMANT | That source does not hold a value for this medicine. |
 | err.REASON_REQUIRED | Choose a reason. |
 | err.NOT_AUTHORISED | Only a pharmacist can decide an escalated difference. |
