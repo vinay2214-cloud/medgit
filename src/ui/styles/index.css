@@ -99,11 +99,6 @@ html {
   outline-offset: 2px;
 }
 
-/* Options inside a scrolling listbox: draw the ring inside the item, or the list's overflow clips it to one edge. */
-[role="listbox"] [role="option"]:focus-visible {
-  outline-offset: -2px;
-}
-
 /* Tabular numbers for data display */
 .tabular-nums {
   font-variant-numeric: tabular-nums;

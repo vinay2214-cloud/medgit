@@ -5,7 +5,7 @@
  *
  * @vitest-environment jsdom
  */
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ConflictId } from '@core';
 import { formulary, scenarioById } from '@ui/data';
@@ -17,12 +17,6 @@ import { DecisionStrip } from '@ui/components/DecisionStrip';
 import { ReviewChart, rowAccessibleName } from '@ui/components/ReviewChart';
 
 afterEach(cleanup);
-beforeAll(() => {
-  // jsdom lacks these; the Radix Select calls them when it opens.
-  Element.prototype.scrollIntoView ??= () => undefined;
-  Element.prototype.hasPointerCapture ??= () => false;
-  Element.prototype.releasePointerCapture ??= () => undefined;
-});
 
 const reducer = makeReducer(formulary);
 function routeFormState(actions: Action[] = []): AppState {
@@ -143,16 +137,23 @@ describe('route-form-compare: strip claims for a medicine that is not on every l
 describe('route-form-compare: select placeholder', () => {
   // Validates: route-form-compare 6.3, 6.6
   it.each([
-    ['amoxicillin-cap::FORM', 'custom-form', 'Choose a form'],
-    ['salbutamol-inhaler::ROUTE', 'custom-route', 'Choose a route'],
-  ] as const)('%s: before a pick the select reads %j, and Apply stays disabled', (id, testId, placeholder) => {
+    ['amoxicillin-cap::FORM', 'custom-form', 'Choose a form', 'tablet'],
+    ['salbutamol-inhaler::ROUTE', 'custom-route', 'Choose a route', 'inhaled'],
+  ] as const)('%s: before a pick the select reads %j, and Apply stays disabled', (id, testId, placeholder, word) => {
     const s = routeFormState([{ type: 'SELECT_CONFLICT', id: id as ConflictId }]);
     const view = selectStrip(s, derive(s));
     if (!view) throw new Error('no strip view');
     render(<DecisionStrip view={view} error={null} onResolve={() => undefined} onUndo={() => undefined} onSelectConflict={() => undefined} />);
     fireEvent.click(screen.getByTestId('option-custom'));
     fireEvent.change(screen.getByTestId('reason-select'), { target: { value: 'CLINICAL_JUDGEMENT' } });
-    expect(screen.getByTestId(testId).textContent).toBe(placeholder);
+    const select = screen.getByTestId(testId) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    expect(select.selectedOptions[0]?.textContent).toBe(placeholder);
+    expect((screen.getByTestId('apply') as HTMLButtonElement).disabled).toBe(true);
+    // choosing the placeholder again after a word gives no value, so Apply is disabled again
+    fireEvent.change(select, { target: { value: word } });
+    expect((screen.getByTestId('apply') as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(select, { target: { value: '' } });
     expect((screen.getByTestId('apply') as HTMLButtonElement).disabled).toBe(true);
   });
 });

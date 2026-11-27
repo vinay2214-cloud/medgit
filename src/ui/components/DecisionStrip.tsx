@@ -34,7 +34,6 @@ import type { UiError } from '../state/types';
 import { KindPill, SourceChip } from './Primitives';
 import { Button } from './ui/button';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
 
 export interface StripProps {
@@ -90,29 +89,36 @@ function customText(kind: ConflictKind, v: CustomValue): string | null {
   return isValidStatus(v) ? showStatus(v) : null;
 }
 
-/** [route-form-compare] Custom FORM or ROUTE value: picked from the vocabulary with its copy-deck label, never typed. */
+/**
+ * [route-form-compare] Custom FORM or ROUTE value: picked from the vocabulary with its copy-deck label, never typed.
+ * A native select, like the frequency, status and reason inputs (docs/DESIGN_SYSTEM.md section 4).
+ */
 function WordInput({ kind, onChange, describedBy }: { kind: 'FORM' | 'ROUTE'; onChange: (v: DoseForm | Route | null) => void; describedBy: string }) {
   const id = useId();
   const words: readonly (DoseForm | Route)[] = kind === 'FORM' ? DOSE_FORM_WORDS : ROUTE_WORDS;
   const label = (w: DoseForm | Route) => (kind === 'FORM' ? copy.form[w as DoseForm] : copy.route[w as Route]);
   return (
-    <div className="flex flex-col gap-1 mt-2">
-      <label id={`${id}-label`} className="text-small text-ink">
-        {copy.kind[kind]}
-      </label>
-      <Select onValueChange={(v) => onChange(kind === 'FORM' ? (isValidDoseForm(v) ? v : null) : isValidRoute(v) ? v : null)}>
-        <SelectTrigger data-testid={kind === 'FORM' ? 'custom-form' : 'custom-route'} aria-labelledby={`${id}-label`} aria-describedby={describedBy}>
-          <SelectValue placeholder={kind === 'FORM' ? copy.strip.chooseForm : copy.strip.chooseRoute} />
-        </SelectTrigger>
-        <SelectContent>
-          {words.map((w) => (
-            <SelectItem key={w} value={w} data-testid={`custom-word-${w}`}>
-              {label(w)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <label className="block text-small text-ink mt-2" htmlFor={`${id}-w`}>
+      {copy.kind[kind]}
+      <select
+        id={`${id}-w`}
+        data-testid={kind === 'FORM' ? 'custom-form' : 'custom-route'}
+        className={inputCls}
+        defaultValue=""
+        aria-describedby={describedBy}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange(kind === 'FORM' ? (isValidDoseForm(v) ? v : null) : isValidRoute(v) ? v : null);
+        }}
+      >
+        <option value="">{kind === 'FORM' ? copy.strip.chooseForm : copy.strip.chooseRoute}</option>
+        {words.map((w) => (
+          <option key={w} value={w} data-testid={`custom-word-${w}`}>
+            {label(w)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

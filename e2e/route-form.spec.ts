@@ -122,21 +122,17 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('option-custom')).toBeFocused();
     await expect(page.getByTestId('option-custom')).toHaveAttribute('data-state', 'checked');
 
-    const trigger = page.getByTestId('custom-form');
+    const select = page.getByTestId('custom-form');
     await page.keyboard.press('Tab');
-    await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveText('Choose a form');
-    await expect(trigger).toHaveAccessibleName('Form');
-    await page.keyboard.press('Enter');
-    const listbox = page.getByRole('listbox');
-    await expect(listbox).toBeVisible();
-    await expect(listbox.getByRole('option')).toHaveText(['Tablet', 'Capsule', 'Inhaler', 'Injection', 'Syrup', 'Oral solution', 'Oral suspension', 'Cream', 'Ointment', 'Eye drops', 'Patch']);
+    await expect(select).toBeFocused();
+    await expect(select).toHaveValue('');
+    await expect(select.locator('option:checked')).toHaveText('Choose a form');
+    await expect(select).toHaveAccessibleName(/^Form/);
+    await expect(select.locator('option')).toHaveText(['Choose a form', 'Tablet', 'Capsule', 'Inhaler', 'Injection', 'Syrup', 'Oral solution', 'Oral suspension', 'Cream', 'Ointment', 'Eye drops', 'Patch']);
+    // native select typeahead; ArrowDown opens the picker on macOS instead of changing the value
     await page.keyboard.type('Oral susp');
-    await expect(listbox.getByRole('option', { name: 'Oral suspension' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(listbox).toBeHidden();
-    await expect(trigger).toHaveText('Oral suspension');
-    await expect(trigger).toBeFocused();
+    await expect(select).toHaveValue('oral-suspension');
+    await expect(select).toBeFocused();
 
     await page.keyboard.press('Tab');
     await expect(page.getByTestId('reason-select')).toBeFocused();
@@ -274,7 +270,7 @@ async function axeSerious(page: Page, label: string) {
 
 for (const theme of ['light', 'dark'] as const) {
   // Validates: route-form-compare 6.1, 6.2, 6.3
-  test(`axe: route-form Reconcile (FORM strip, open select, escalated, decided) and Markers in ${theme}`, async ({ page }) => {
+  test(`axe: route-form Reconcile (FORM strip, custom select, escalated, decided) and Markers in ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     await openRouteForm(page);
@@ -282,14 +278,10 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByTestId('row-amoxicillin-cap').click();
     found.push(...(await axeSerious(page, 'form-strip')));
     await page.getByTestId('option-custom').click();
-    await page.getByTestId('custom-form').click();
-    await expect(page.getByRole('listbox')).toBeVisible();
-    // Known finding, flagged for the human (KIRO_LOG, task 12): while the Radix Select is open it sets aria-hidden on
-    // the rest of the page, which still holds the skip link and the shell root; focus is trapped in the listbox.
-    // Pinned exactly, so any other violation in this state still fails, and so does the finding going away.
-    const openSelect = await axeSerious(page, 'select-open');
-    expect(openSelect.map((v) => v.split(' ')[1])).toEqual(['aria-hidden-focus']);
-    await page.keyboard.press('Escape');
+    await page.getByTestId('custom-form').focus();
+    await page.keyboard.type('Syr');
+    await expect(page.getByTestId('custom-form')).toHaveValue('syrup');
+    found.push(...(await axeSerious(page, 'custom-select')));
     await page.getByTestId('row-omeprazole-cap').click();
     await page.getByTestId('escalate').click();
     await decide(page, 'salbutamol-inhaler', 'option-choose-gp');
@@ -343,19 +335,17 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByTestId('row-omeprazole-cap').click();
       await expect(page.getByTestId('claim-gp')).toContainText('Not stated');
       await shot('not-stated');
-      // custom select opened by keyboard
+      // custom select reached and used by keyboard. A native select's open list is drawn by the browser outside the
+      // page, so no screenshot can show it; the capture shows the focused select with the placeholder, then a word.
       await page.getByTestId('option-custom').focus();
       await page.keyboard.press('Space');
       await page.keyboard.press('Tab');
       await expect(page.getByTestId('custom-route')).toBeFocused();
-      await expect(page.getByTestId('custom-route')).toHaveText('Choose a route');
-      await page.keyboard.press('Enter');
-      await expect(page.getByRole('listbox')).toBeVisible();
-      // viewport only: a full-page capture resizes the window, and the Radix Select closes on resize
-      await page.screenshot({ path: `e2e/__screens__/route-form-select-open-${w}-${theme}.png` });
-      await expect(page.getByRole('listbox')).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(page.getByTestId('custom-route')).toHaveValue('');
+      await page.screenshot({ path: `e2e/__screens__/route-form-select-focused-${w}-${theme}.png` });
+      await page.keyboard.type('Subc');
+      await expect(page.getByTestId('custom-route')).toHaveValue('subcutaneous');
+      await page.screenshot({ path: `e2e/__screens__/route-form-select-picked-${w}-${theme}.png` });
       // escalated
       await page.getByTestId('escalate').click();
       await expect(page.getByTestId('row-omeprazole-cap')).toHaveAttribute('data-state', 'escalated');

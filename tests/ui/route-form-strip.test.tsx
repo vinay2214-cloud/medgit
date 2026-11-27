@@ -5,7 +5,7 @@
  *
  * @vitest-environment jsdom
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import routeForm from '../../data/scenarios/route-form.json';
 import type { CaseState, ConflictId, RawSourceList } from '@core';
@@ -16,12 +16,6 @@ import { selectChartRows, selectStrip } from '@ui/state/selectors';
 import { DecisionStrip } from '@ui/components/DecisionStrip';
 
 afterEach(cleanup);
-beforeAll(() => {
-  // jsdom lacks these; the Radix Select calls them when it opens.
-  Element.prototype.scrollIntoView ??= () => undefined;
-  Element.prototype.hasPointerCapture ??= () => false;
-  Element.prototype.releasePointerCapture ??= () => undefined;
-});
 
 const sc = routeForm as unknown as { id: string; patient: CaseState['patient']; syntheticNotice: string; sources: RawSourceList[] };
 const reducer = makeReducer(formulary);
@@ -70,17 +64,17 @@ describe('route-form-compare: decision strip for FORM and ROUTE conflicts', () =
   ] as const)('%s: the custom value is picked from the vocabulary in a select, with copy-deck labels', (id, testId, name, labels, pick, word) => {
     const onResolve = renderStrip(id as ConflictId);
     fireEvent.click(screen.getByTestId('option-custom'));
-    const trigger = screen.getByTestId(testId);
-    expect(trigger.getAttribute('role')).toBe('combobox');
-    expect(screen.getByRole('combobox', { name })).toBe(trigger);
+    const select = screen.getByTestId(testId) as HTMLSelectElement;
+    expect(select.tagName).toBe('SELECT');
+    expect(select.labels[0]?.firstChild?.textContent).toBe(name);
     // no free-text field for the value
     expect(within(screen.getByTestId('strip')).queryAllByRole('textbox').map((t) => t.getAttribute('data-testid'))).toEqual(['note-input']);
-    fireEvent.keyDown(trigger, { key: 'Enter' });
-    const options = screen.getAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(labels);
+    const options = within(select).getAllByRole('option');
+    // the first option is the copy-deck placeholder, then the vocabulary in section 2a order
+    expect(options.map((o) => o.textContent)).toEqual([name === 'Form' ? 'Choose a form' : 'Choose a route', ...labels]);
     const target = options.find((o) => o.textContent === pick);
     if (!target) throw new Error(`no option ${pick}`);
-    fireEvent.keyDown(target, { key: 'Enter' });
+    fireEvent.change(select, { target: { value: (target as HTMLOptionElement).value } });
     fireEvent.change(screen.getByTestId('reason-select'), { target: { value: 'PER_DISPENSING_RECORD' } });
     fireEvent.click(screen.getByTestId('apply'));
     expect(onResolve).toHaveBeenCalledWith(id, { type: 'custom', value: word }, 'PER_DISPENSING_RECORD', '');

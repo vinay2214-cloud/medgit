@@ -308,8 +308,37 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (637 of 637), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (118 of 118). The legacy fixture imports and verifies.
 - Safety reviewer: not run; no file in `src/core` changed.
 - Hooks: one protect-contract block before the work started (a read-only command naming `submission-polish/requirements.md` with `2>/dev/null`; nothing ran; the Kiro agent stopped and the human said to continue). No other hook output observed.
+### Human decisions after task 12, and amendments drafted (not applied)
+- The human chose, from the task 12 report:
+  - 1: the sign-off screens must show the decided form and route. This needs protected edits; drafted below.
+  - 2: accepted as a known limit (recorded under "Decisions" below).
+  - 3: the History field labels use copy-deck labels. This needs new deck rows; drafted below.
+  - 4: replace the Radix Select in the FORM and ROUTE custom input with a native `<select>`, update `design.md`, and remove `@radix-ui/react-select` only if nothing else uses it (`DecisionStrip.tsx` is its only user).
+  - 5: fix the live-region count so it equals the "to decide" counter, with a test that fails on the old code.
+  - 6: remove the toggle's colour transition (`transition-colors` in `ui/toggle-group.tsx`), keeping reduced-motion behaviour.
+- Decisions 3 to 6 are not implemented yet. Task 13 has not started.
+- The Kiro agent drafted `docs/reference/proposed/amendments-3.md` with the exact protected-file edits (file, place, old text, new text): review-ui 7.1 and 9.3, `docs/UX_SPEC.md` 5.8, five `history.field.*` copy-deck rows, and the removal of the "Pending change" note (lines 5 and 6) from `docs/MERGE_SEMANTICS.md`.
+  - review-ui 9.4 and UX_SPEC section 6 need no edit: 9.4 extends the 9.3 line, and section 6 lists no fields.
+  - Decisions 4 to 6 need no protected edit. The file also lists the unprotected files each change touches.
+- Protected files were read with the file-read tool only. No protected file was changed.
+- Hooks: no block and no hook output observed.
+### Phase A attempt: amendments 3 not applied
+- The human said the protected-file override was on for one session. The Kiro agent's shell showed `MEDGIT_ALLOW_PROTECTED` unset. The first edit (review-ui 7.1, replace tool) was blocked by protect-contract ("Blocked by the MedGit protect-contract hook: .kiro/specs/review-ui/requirements.md is protected"). Nothing ran, and no file changed.
+- The Kiro agent stopped and reported. `docs/reference/proposed/amendments-3.md` is still unapplied and is kept (uncommitted) for the human.
+### Native select for the custom FORM and ROUTE value (human decision 4; route-form-compare 6.3, 6.6)
+- `DecisionStrip.tsx` `WordInput` is now a labelled native `<select>`, like the frequency, status and reason inputs. Its first option is the `strip.chooseForm` / `strip.chooseRoute` placeholder (no value), then the vocabulary with copy-deck labels.
+- Deleted `src/ui/components/ui/select.tsx`. Removed `@radix-ui/react-select` from `package.json` and `package-lock.json` with `npm uninstall`; `DecisionStrip.tsx` was its only user. Removed the listbox focus rule added to `index.css` in task 12. `route-form-compare/design.md` Interface bullet updated.
+- Tests: `tests/ui/route-form-strip.test.tsx` and `tests/ui/route-form.test.tsx` use the select's options and values. A new check: choosing the placeholder again after a word disables Apply.
+- `e2e/route-form.spec.ts`:
+  - The keyboard path uses typeahead ("Oral susp" gives `oral-suspension`; "Subc" gives `subcutaneous`, because "Sub" gives `sublingual`).
+  - axe has no exception now. With the custom select focused and a value picked, both themes report zero serious or critical violations; the pinned `aria-hidden-focus` finding was the Radix listbox and is gone.
+  - A native select's open list is drawn by the browser outside the page, so screenshots cannot show it. The `select-open` captures are replaced by `select-focused` (placeholder, focus ring) and `select-picked` (after typeahead) at the three widths in both themes. The Kiro agent looked at 390 dark and 1440 light.
+- Checks: typecheck, lint, test (637 of 637), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (118 of 118). The legacy fixture imports and verifies.
+- Safety reviewer: not run; no file in `src/core` changed.
+- Hooks: no block and no hook output observed.
 
 ## Decisions taken without changing the contract (flagged for the human)
+- Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.
 - Chart columns and marker groups use sorted source ids (gp, hospital, patient, pharmacy), as review-ui 4.1 says ("id order"). The UX spec's examples list hospital first.
 

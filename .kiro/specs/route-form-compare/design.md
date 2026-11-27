@@ -46,7 +46,7 @@ In `merge.ts` add `equalWord(a?: string, b?: string) = a === b` (both undefined 
 ## Interface
 - `ValueCell` shows form and route, when stated, on a second quiet line under strength and frequency (`text-small`, ink-muted token). For a FORM or ROUTE conflict the claimant's form or route text carries the seam underline, and "Not stated" is shown where absent.
 - `StatePill` and the row accessible name builder gain the kinds `FORM` ("Form") and `ROUTE` ("Route").
-- `DecisionStrip` custom input for FORM and ROUTE is a shadcn `Select` whose options are the vocabulary words with their copy-deck labels; no free text.
+- `DecisionStrip` custom input for FORM and ROUTE is a labelled native `<select>` (like the frequency, status and reason inputs; `docs/DESIGN_SYSTEM.md` section 4), whose first option is the placeholder `strip.chooseForm` or `strip.chooseRoute` (no value) and whose other options are the vocabulary words with their copy-deck labels; no free text. Human decision after task 12: it replaced the shadcn `Select`, and `@radix-ui/react-select` was removed.
 - Problems panel: four new copy entries.
 - Limits note: replace the text from submission-polish with `copy.notice.limits` below.
 
