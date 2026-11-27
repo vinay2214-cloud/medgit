@@ -20,8 +20,12 @@ import {
 import { copy, roleLabel } from '../copy';
 import { scenarioById } from '../data';
 import { shortId } from '../format';
-import { derive, head } from './derive';
+import { derive, head, type Derived } from './derive';
+import { selectCounters } from './selectors';
 import type { Action, AppState } from './types';
+
+/** The "to decide" count the summary bar shows (open conflicts only), so the live region says the same (review-ui 3.2, 3.3). */
+const toDecide = (d: Derived): number => selectCounters(d).toDecide;
 
 export const DEMO_NAMES: Record<Role, string> = { clinician: 'Demo Clinician', pharmacist: 'Demo Pharmacist' };
 
@@ -80,7 +84,7 @@ function openCase(state: AppState, fields: Partial<AppState>, opened: string): A
       selectedConflictId: firstOpen?.id ?? d.merge?.conflicts[0]?.id ?? null,
       fhirReady: fields.ui?.fhirReady ?? false,
     },
-    announcement: announce(state, copy.announce.opened(opened, d.draft?.pendingCount ?? 0)),
+    announcement: announce(state, copy.announce.opened(opened, toDecide(d))),
   };
 }
 
@@ -161,7 +165,7 @@ export function makeReducer(formulary: Formulary) {
         const r = validateResolution(d.merge, d.events, candidate);
         if (!r.ok) return { ...state, lastError: { code: r.error.code, message: r.error.message, where: 'strip', conflictId: action.conflictId } };
         const next: AppState = { ...state, resolutions: [...state.resolutions, r.value], lastError: null };
-        const pending = derive(next).draft?.pendingCount ?? 0;
+        const pending = toDecide(derive(next));
         const name = drugName(state, action.conflictId);
         const kind = d.merge.conflicts.find((c) => c.id === action.conflictId)?.kind ?? 'DOSE';
         const text =

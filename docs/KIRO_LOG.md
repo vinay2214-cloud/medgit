@@ -336,6 +336,17 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (637 of 637), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (118 of 118). The legacy fixture imports and verifies.
 - Safety reviewer: not run; no file in `src/core` changed.
 - Hooks: no block and no hook output observed.
+### Live-region count equals the counter (human decision 5; review-ui 3.2, 3.3, 14.5)
+- Cause: `reducer.ts` announced the draft's `pendingCount` (open plus escalated) in the opened, decided and escalated messages, while the "to decide" counter shows open conflicts only (review-ui 3.2). After an escalation the live region said "5 to decide" and the counter "4 to decide".
+- Fix: the three messages use `selectCounters(derive(...)).toDecide`, the counter's own value.
+- Test first, `tests/ui/announce-count.test.ts`. It failed 3 of 3 on the old code:
+  - route-form escalation: received "Omeprazole capsule: escalated to a pharmacist. 5 to decide.", expected 4.
+  - case file opened with an escalated difference: announced 6, counter 5.
+  - hero demo script: at `amlodipine-tab::DOSE`, announced 5, counter 4.
+- It passes 3 of 3 after the fix. `e2e/route-form.spec.ts` now expects "4 to decide" after the escalation.
+- Checks: typecheck, lint, test (640 of 640), test:props at 100 runs (39 of 39), `--check` (all ok, lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (118 of 118). The legacy fixture imports and verifies.
+- Safety reviewer: not run; no file in `src/core` changed.
+- Hooks: no block and no hook output observed.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

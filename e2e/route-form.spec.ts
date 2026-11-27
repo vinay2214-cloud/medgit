@@ -156,8 +156,8 @@ test.describe('wide layout', () => {
     await expect(page.getByTestId('claim-gp')).toContainText('Not stated');
     const name = (await page.getByTestId('strip').locator('h2').innerText()).trim();
     await page.getByTestId('escalate').click();
-    // the announcement counts escalated items as still to decide (review-ui reducer); the counter does not
-    await expect(live(page)).toHaveText(`${name}: escalated to a pharmacist. 5 to decide.`);
+    // the announced count is the counter's (review-ui 3.2, 3.3)
+    await expect(live(page)).toHaveText(`${name}: escalated to a pharmacist. 4 to decide.`);
     await expect(page.getByTestId('counter-open')).toHaveText('4 to decide');
     await expect(page.getByTestId('counter-escalated')).toHaveText('1 escalated');
     await expect(page.getByTestId('row-omeprazole-cap')).toHaveAttribute('data-state', 'escalated');
