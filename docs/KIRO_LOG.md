@@ -497,6 +497,13 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Safety reviewer: not run. No file in `src/core` changed in this session; the changes are in `src/ui`, tests and spec task files.
 - Hooks seen in this session: none. There was no block and no hook output on any tool call. One command (a grep pattern) contained `>`, against the human's standing rule. It returned exit -1 with no output and no hook message. The Kiro agent read `scripts/hooks/protect-files.mjs`: a `>` alone does not block unless a protected path is also named, and none was. The command was rerun without `>`.
 - Correction after the task 13 commit: a second command also contained `>`. It was a read-only `git log origin/main..HEAD … 2>/dev/null` used to confirm nothing was pushed. It ran, named no protected path, and produced no hook output.
+### Human decisions on the open items (28 Nov 2026)
+- Item (e), the synthetic-data notice staying in view at 390 px: `e2e/notice-narrow.spec.ts` cites project-bootstrap 3.5 (the shell criterion), not 1.5. Kept as written.
+- Carried decisions read "Decided" after a sign-off (review-ui 8.5, UX_SPEC 5.9; ui-critic H2 and M3 in the third pass). Accepted as the reading of 8.5; no change.
+- At 390 px, after a sign-off, the sticky bar keeps the message field and an enabled Sign off (ui-critic M4 remainder). Accepted: review-ui 8.2 requires them enabled while `canCommit` is true.
+- "Not stated, Not stated" on the Reconciled list and History List lines has no visible form and route labels; the field names are sr-only, as in the chart cells (ui-critic M6). Accepted as a known limit.
+- At 390 px only the counters of the summary bar stick to the top; the filter and view controls scroll. Accepted as a known gap against UX_SPEC 5.6 ("Summary bar stays at the top and is sticky").
+- offline-pwa and fhir-import are not being built, cut for time. Their task 0 (human gate) is ticked and every other task is open. Their copy-deck rows stay in `src/ui/copy.ts` (added on 25 Nov).
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.
