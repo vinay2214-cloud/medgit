@@ -511,6 +511,45 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Checks: typecheck, lint, test (671 of 671), test:props (39 of 39), `--check` (lines unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (133 of 133).
 - Safety reviewer: not run; no file in `src/core` changed.
 
+## submission-polish (28 Nov 2026)
+### Where it ran
+- Tasks 2, 3, 4 and 5 were run by the Kiro agent, in one session. The session reports machine id `acp-client`; the agent did not check whether that is the Kiro IDE window or another client of the same agent. No other tool (Claude Code or otherwise) made any change in this spec.
+- Task 1 (limits note) was not run in this session. Its rendering and tests were done under route-form-compare task 12 (see the task 1 note in `tasks.md`); it stays unticked.
+
+### Task 2: keyboard and screen-reader pass (submission-polish 2.1 to 2.5)
+- Probe first (scratch Playwright spec, deleted): at 1440, 1024 and 390 px no element had a positive `tabindex`, and every Tab stop showed a 2 px solid outline with a 2 px offset. Chart rows already had names of the form "<medicine>. <kind>. <state>." (review-ui 4.8). Gaps found:
+  - The blocked Sign off was natively `disabled`, so it was out of the tab order and its reason could not be reached.
+  - Marker blocks were named from their text, which has the drugKey (`levothyroxine-tab`), not the medicine name.
+  - A clinician on an escalated difference finds the strip's controls disabled and skipped by Tab; nothing said why.
+- Changes:
+  - `Panels.tsx` `CommitPanel`: while blocked, Sign off has `aria-disabled="true"` and `aria-describedby="commit-disabled-reason"` (the existing "Resolve {n} more differences to sign off." line), and `type="button"`. Activating it dispatches `COMMIT`; the reducer's existing path refuses it (core `UNRESOLVED_CONFLICTS`, review-ui 2.4) and the panel shows the existing `role="alert"` "Decide every difference before signing off." The paler look is `bg-violet/50`, not opacity, because opacity also faded the focus ring.
+  - `Panels.tsx` `MarkerView`: each block starts with an sr-only "<display name>. ", from the chart rows.
+  - `reducer.ts` `SELECT_CONFLICT`: a non-pharmacist selecting an escalated difference gets `copy.strip.waiting` ("Waiting for a pharmacist.") in the polite live region. Nothing else changes.
+  - No new copy. `design.md` has "As built" notes for the live-region messages and the blocked Sign off, and names `e2e/keyboard-flow.spec.ts`. `tasks.md` names `tests/e2e/keyboard-flow.spec.ts`; Playwright's `testDir` is `./e2e`, so that path would not run (noted under task 2).
+- Tests:
+  - `tests/ui/keyboard-sr.test.tsx` (10 tests). On the old code 6 of the first 9 failed: the waiting announcement ("received 'Amlodipine tablet: escalated to a pharmacist. 5 to decide.'"), both blocked-Sign-off cases (`disabled` was true), and the marker names in hero, messy and route-form. A tenth test, added after the review, signs off with a message written and one difference open: refused, history unchanged.
+  - `tests/ui/components.test.tsx`: the review-ui 8.1 CommitPanel test checked the `disabled` property; it now checks `aria-disabled`.
+  - `e2e/keyboard-flow.spec.ts`: Hero at 1440 x 900, no click and no fill. It opens Hero with Enter. It walks every Tab stop from the skip link: no positive `tabindex`, a ring on every stop, regions in the order skip link, header, summary, chart (one stop), strip, commit (UX_SPEC 9). It tabs to the blocked Sign off, checks its description, presses Enter and sees the alert. It decides the seven demoScript steps with Tab, held arrow keys, Space, typing and Enter, checks the live-region text and the counter after each, and hears "Waiting for a pharmacist." when the clinician opens amlodipine after the escalation. It then signs off as the pharmacist, hears "Signed off. Commit <id>.", follows the focused history link and sees "Chain verified" with three commits. It fails on any console error or warning.
+  - Run against a build of the old source, the flow failed at the region order: `commit` was missing, because the disabled Sign off had no tab stop. To run it, the source changes were stashed and popped back (`git stash push -- <three files>`). The old source was built with `vite build` (the npm build failed its typecheck on the new test file) and served with `vite preview`.
+- Screenshots (scratch spec, deleted; looked at by the agent): the blocked Sign off focused and refused, at 1440 and 390 px, light and dark. The first capture showed the ring faded by `opacity-50`; after the change the ring is full strength and the button matches the disabled Apply decision.
+
+### Task 3: safety review (submission-polish 3.3)
+- The `safety-reviewer` custom agent ran once on the uncommitted task 2 diff. Result per invariant: 1 a person decides, PASS; 2 no silent drop, PASS; 3 no invention, PASS; 4 escalation enforced in core, PASS; 5 base only labels changes, PASS; 6 deterministic, PASS; 7 language and synthetic notice, PASS; 8 tests, PASS. It found no path by which a blocked Sign off creates a commit (click, Enter, Space; no `<form>` in `src/ui`; the reducer rebuilds the draft and core refuses first).
+- Acted on: `type="button"` on Sign off; a reducer test with a message written and a difference open; the `SELECT_CONFLICT` test now also checks that nothing but the announcement and the selection changes; `design.md` drift.
+- Left open, for the human:
+  - (medium) review-ui 8.1 says "disable Sign off" and UX_SPEC 5.9 says the commit panel is "Disabled until `canCommit`"; design.md asks for `aria-disabled` and a focusable control but does not say what activating it does. The agent chose "refused with the deck error alert". The other choice is a no-op on activation.
+  - (low) When a case opens with an escalated difference selected, `openCase` sets the selection without `SELECT_CONFLICT`, so a clinician does not hear "Waiting for a pharmacist." until they select it.
+  - (low) The ids `commit-disabled-reason` and `commit-message-error` are fixed strings, not `useId()`. Only one panel is ever mounted.
+  - Not checked: real screen readers (VoiceOver, NVDA). Only Chromium's computed names and descriptions were checked, through Playwright.
+
+### Hooks
+- No hook output was seen in this session: no `protect-contract` block, no post-save output from `core-checks`, `traceability` or `ui-no-hex`, and no `task-done-checks` run (tasks were ticked by editing `tasks.md`, not through a task-status tool). Post-save hooks: not confirmed that they ran.
+- Rule slip: the human's standing rule is no `>` in any shell command. The first test command of the session was `npm run test 2>&1 | tail -8`. It ran, named no protected path and produced no hook output. No later command contained `>`.
+
+### Task 5: checkpoint
+- `tasks.md` names `npm run test:e2e`, which does not exist in `package.json`; `npm run e2e -- --reporter=line` was run instead.
+- Full run, all passing: typecheck, lint, test (681 of 681), test:props (39 of 39), `--check` (self-test 17 cases; clean 5/0, hero 3/6, messy 1/7, route-form 3/5, unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (134 of 134). `tests/fixtures/casefile-legacy-hero.json` is unchanged since `d984e8f` (SHA-256 `034e2b6b…6612`, as recorded) and its case-file golden passes.
+
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.

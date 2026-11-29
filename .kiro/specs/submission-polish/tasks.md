@@ -19,9 +19,9 @@ Run after route-form-compare. If route-form-compare is not shipped, notice.limit
   - Note (28 Nov 2026): one run, PASS on all eight invariants; residual risks are in `docs/KIRO_LOG.md`.
   - _Requirements: 3.3_
 
-- [ ] 4. Kiro log
+- [x] 4. Kiro log
   - Write the submission-polish section of `docs/KIRO_LOG.md`: tasks run in Kiro IDE, hooks that fired and on which task, the agent result, and anything done outside Kiro.
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 5. Checkpoint
+- [x] 5. Checkpoint
   - `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:props`, `npm run test:e2e`, `node scripts/check-traceability.mjs --strict`, `node scripts/check-compliance.mjs`. Commit with a plain message.
