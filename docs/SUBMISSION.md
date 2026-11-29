@@ -51,7 +51,7 @@ When a patient moves between care settings, several parties hold different lists
 
 ### What it does
 - Normalises four source lists against a 43-item synthetic formulary: brand names to one drug, unit conversion (0.05 mg = 50 mcg), frequency shorthand (BD = 1-0-1 = twice daily). Anything it cannot read stays empty and is listed, never guessed.
-- Merges them with a unanimity rule: a medicine is settled only if every source lists it with the same strength, frequency and status. Everything else is a conflict: not on every list, dose, frequency or status.
+- Merges them with a unanimity rule: a medicine is settled only if every source lists it with the same strength, frequency, status, dosage form and route. Everything else is a conflict: not on every list, dose, frequency, status, form or route.
 - Shows the conflicts as a medication chart (medicines by source) with a stitched seam under each disagreement, or as git-style text markers.
 - A person decides each conflict: use a source's value, enter a value by hand, include or leave off a medicine. Every decision needs a reason. Clinicians can escalate; only a pharmacist can decide an escalated conflict, enforced in the core logic.
 - Sign-off creates a commit whose id is the SHA-256 of its canonical content, chained to the parent. History shows the log, a chain check, changes, decisions and a last-changed view per line.
@@ -61,14 +61,15 @@ When a patient moves between care settings, several parties hold different lists
 No automatic resolution, no tie-breaking by recency, source or majority, no invented values, no dosing advice, no interaction checks, no runtime AI, no network calls, synthetic data only, not for clinical use. The hash chain makes edits detectable; it is not a digital signature.
 
 ### How we built it
-- Six specs in `.kiro/specs/` (EARS requirements, designs with correctness properties, task lists) plus seven steering files written up front; these were the contract throughout.
+- Ten specs in `.kiro/specs/` (EARS requirements, designs with correctness properties, task lists) and seven steering files; these were the contract throughout. Six specs and the steering files were written before the build. Of the four added later, route-form-compare and submission-polish are built; fhir-import and offline-pwa are written but not built and have no tests.
 - A pure TypeScript core (normaliser, merge, resolution, history, export) with no framework, clock or randomness; a React interface that only dispatches actions the core validates.
-- Testing: golden tests against hand-written expectations (cross-checked by an independent Python oracle), 27 fast-check properties at 100 runs each, each shown to fail on a deliberately broken implementation, and 101 Playwright tests including axe accessibility scans in both themes and responsive checks from 360 to 1920 px. All 264 acceptance criteria are cited by at least one test. CI runs everything on each push; GitHub Pages deploys the static build.
+- Testing (28 Nov 2026): 681 Vitest tests in 42 files, including 90 golden tests against hand-written expectations (cross-checked by an independent Python oracle) and 39 fast-check property tests at 100 runs each, and 134 Playwright tests including axe accessibility scans in both themes and responsive checks from 360 to 1920 px. `docs/KIRO_LOG.md` records a deliberate break that made a property fail for P-N3, P-M2, P-M4, P-H3, P-I1, P-I4, P-RF1 to P-RF10 and P-U3, and no such check for the other properties. Of 389 acceptance criteria, 315 are cited by at least one test; fhir-import (39) and offline-pwa (31) are not built and have no tests, and submission-polish 3.1 to 3.4 are about the build log. CI runs the Vitest and Playwright suites on each push; GitHub Pages deploys the static build.
 - Stack: TypeScript, React, Vite, Tailwind CSS v4, Radix (shadcn/ui), @noble/hashes, Vitest, fast-check, Playwright, axe-core.
 
 ### How Kiro and Claude Code were used (honest split; see `docs/KIRO_LOG.md`)
-- **Kiro (IDE):** the project was set up in Kiro with the specs, steering files, hooks, custom agents and MCP configuration in `.kiro/`. Kiro built project-bootstrap tasks 1 to 9: toolchain, design tokens, theme handling, the app shell and UI primitives, the compliance and data-validation scripts.
-- **Claude Code (Anthropic's CLI agent):** built the rest from the same Kiro specs and steering: bootstrap tasks 10 to 12, the core logic, the interface, the tests and the deployment. Kiro hooks and Kiro custom agents did not run during that phase.
+- **Kiro (IDE), 19 to 21 Nov:** the project was set up in Kiro with the specs, steering files, hooks and custom agents in `.kiro/`. Kiro built project-bootstrap tasks 1 to 9: toolchain, design tokens, theme handling, the app shell and UI primitives, the compliance and data-validation scripts.
+- **Claude Code (Anthropic's CLI agent), from 21 Nov:** built most of the app from the same Kiro specs and steering: bootstrap tasks 10 to 12, the formulary-normaliser, merge-engine, history-audit, interop-export and review-ui specs, the tests and the first deployment. Kiro hooks and Kiro custom agents did not run during that phase.
+- **Kiro agent in Kiro IDE, from 25 Nov:** route-form-compare tasks 0 to 13 and the review fixes after them, then submission-polish tasks 2 to 5 (for that last session the log notes that the client was not checked). The protect-contract hook blocked agent commands or edits nine times, each recorded in the log. Protected files (requirements, merge semantics, UX spec, golden data) were changed only by the human, or by the agent in logged sessions where the human had turned on the protected-file override. The `safety-reviewer` custom agent reviewed most `src/core` changes and the submission-polish diff; the `ui-critic` custom agent reviewed the screenshots three times. No MCP server use is recorded.
 - *Owner: add here any further Kiro features you personally used (for example spec task runs, hook blocks, agent reviews) only if they really happened.*
 
 ### Challenges
@@ -77,8 +78,8 @@ No automatic resolution, no tie-breaking by recency, source or majority, no inve
 - Making state readable without colour alone: every state has an icon and a word as well as a colour.
 
 ### Accomplishments
-- The guarantees (no auto-resolution, no silent drop, no invented value, pharmacist gate, tamper evidence) are each backed by a property test that was shown to catch a broken implementation.
-- The full demo flow runs as an automated test against the live site.
+- Each guarantee (no auto-resolution, no silent drop, no invented value, pharmacist gate, tamper evidence) has a property test. For no auto-resolution (P-M4), no invented value (P-M2), tamper evidence (P-H3) and the pharmacist gate on case-file import (P-I4), the log records the property failing on a deliberately broken implementation. For no silent drop (P-M1) and the in-app pharmacist gate (P-M7) it records no such check.
+- The full demo flow is an automated test; on 21 Nov it was also run against the live site.
 
 ### What we learned
 - Having the expected answers written by hand before any code (and checked with a separate oracle) meant the core matched them on the first run.
@@ -92,7 +93,7 @@ Free-text list parsing, real terminology (for example RxNorm or dm+d), more sour
 | Criterion | Evidence |
 |---|---|
 | Potential impact | A common, manual, poorly recorded task; the app shows every disagreement and records every decision. Limits stated plainly. |
-| Technological implementation | Pure deterministic core, hash-chained history, 351 unit/golden/property tests and 101 end-to-end tests in CI, live-site e2e run. |
+| Technological implementation | Pure deterministic core, hash-chained history, 681 unit, golden, component and property tests and 134 end-to-end tests in CI, live-site e2e run on 21 Nov. |
 | Design | Medication chart with one visual motif (the seam), WCAG AA tokens in light and dark, keyboard operation, responsive 360 to 1920 px, axe clean. |
 | Innovation and idea | Version control's merge, conflict, commit and blame applied to medication reconciliation, with the safety rule that a person resolves every conflict. |
 | Presentation | Three-minute scripted demo of the real flow; README and docs with honest scope. |

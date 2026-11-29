@@ -5,13 +5,15 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 ## Provenance
 - The specs (`.kiro/specs/*`), steering files, docs, fixtures and scripts in the starter pack were drafted with Claude before the build and then loaded into Kiro.
 - Repository created on: 2026-11-19 (first commit date).
-- **Two development tools were used, in sequence.**
-  - **Kiro** (IDE): project-bootstrap tasks 1 to 9: toolchain, design tokens, theme provider, app shell and shadcn primitives, compliance script, README, data validation script (commits `f293bea` to `64d4ec1`, 19 to 21 Nov 2026).
-  - **Claude Code** (Anthropic's CLI agent, not a Kiro product): from 21 Nov 2026 onwards: bootstrap tasks 10 to 12, and all of the formulary-normaliser, merge-engine, history-audit, interop-export and review-ui specs. Claude Code followed the same Kiro specs, steering files and task lists; it did not run inside Kiro, so Kiro hooks and Kiro custom agents did not fire during that work.
+- **Two development tools were used, in three phases.**
+  - **Kiro** (IDE), 19 to 21 Nov 2026: project-bootstrap tasks 1 to 9: toolchain, design tokens, theme provider, app shell and shadcn primitives, compliance script, README, data validation script (commits `f293bea` to `64d4ec1`).
+  - **Claude Code** (Anthropic's CLI agent, not a Kiro product), from 21 Nov 2026: most of the build after that: bootstrap tasks 10 to 12, all of the formulary-normaliser, merge-engine, history-audit, interop-export and review-ui specs, and the release. Claude Code followed the same Kiro specs, steering files and task lists; it did not run inside Kiro, so Kiro hooks and Kiro custom agents did not fire during that work.
+  - **The Kiro agent in Kiro IDE**, from 25 Nov 2026: the copy-deck step, route-form-compare tasks 0 to 13 and the review fixes after them, and submission-polish tasks 2 to 5 (for that last session the client was not checked; see its entry). The protect-contract hook was on and blocked agent commands or edits nine times, each recorded below. The agent changed protected files only in logged gate sessions in which the human had turned on the protected-file override; other protected changes were made by the human.
+  - Four specs were added after the starter pack: route-form-compare, submission-polish, fhir-import and offline-pwa. This log does not record who drafted them. fhir-import and offline-pwa are written but not built (cut for time).
 - Work done with Claude Code is not Kiro work and is not described as such anywhere in this repository.
 
 ## Specs
-- The six specs in `.kiro/specs/` (EARS requirements, designs with correctness properties, task lists) were the contract for both tools. No `requirements.md`, golden data or source-of-truth doc was edited.
+- Ten specs in `.kiro/specs/` (EARS requirements, designs with correctness properties, task lists): eight built, and fhir-import and offline-pwa written but not built. The six starter-pack specs were the contract for both tools. During the Claude Code phase no `requirements.md`, golden data or source-of-truth doc was edited. From 25 Nov, protected files were changed only as recorded in the "Contract amendment" and "Contract edits" entries below and by the human.
 - Claude Code implemented the core specs from `requirements.md` and `design.md` and ticked each `tasks.md` as its checks passed. Every test cites its requirement (`// Validates: <spec> x.y`); `npm run check:traceability` enforces the ids exist.
 
 ## Steering
@@ -19,13 +21,17 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - `testing-pbt.md` set the generator universe (4 source ids, 5 drugs, 3 strengths, 3 frequencies, 30% omission) and the rule that every property must be shown to fail.
 
 ## Hooks
-- Kiro hooks (`protect-contract`, `core-checks`, `traceability`, `ui-no-hex`, `task-done-checks`, `kiro-log`) were active for the Kiro-built tasks. They do not run under Claude Code; their checks were run by hand there (`npm run typecheck`, `lint`, `test`, `test:props`, `check:traceability`).
+- Six Kiro hooks are defined in `.kiro/hooks/`: `protect-contract`, `core-checks`, `traceability`, `ui-no-hex`, `task-done-checks`, `kiro-log`. They do not run under Claude Code; their checks were run by hand there (`npm run typecheck`, `lint`, `test`, `test:props`, `check:traceability`).
+- In the Kiro sessions from 25 Nov, `protect-contract` is the only hook seen to act: nine blocks, each recorded in its session entry. No output from `core-checks`, `traceability` or `ui-no-hex` was ever observed, so it is not confirmed that they ran. For `task-done-checks` and `kiro-log`, see the entry "Hook triggers and the MCP entry" below.
 
 ## Custom agents
-- `medgit-builder`, `ui-critic`, `safety-reviewer` are defined in `.kiro/agents/`. (Record here only what they actually did inside Kiro.)
+- `medgit-builder`, `ui-critic`, `safety-reviewer` are defined in `.kiro/agents/`.
+- `safety-reviewer` ran on route-form-compare tasks 3, 4, 5 (twice), 6a, 6, 7 and 9, the non-Latin reader fix, the escalation-replay fix (three rounds) and submission-polish task 3. Its findings are in each entry. It recorded two FAILs, task 5 (case-file `FLAGS`) and round 2 of the escalation fix (contract fidelity); both were fixed and passed on the next run.
+- `ui-critic` reviewed the route-form-compare screenshots three times (after task 12, a second pass, and a third pass on the sign-off and History screens).
+- `medgit-builder`: no run is recorded in this log.
 
 ## MCP
-- (Record only what was used inside Kiro.)
+- No MCP server use is recorded in this log. `.kiro/settings/mcp.json` lists shadcn, Playwright and Context7; one entry notes that no shadcn MCP was available in its session.
 
 ## Property-based testing
 - Properties at the end of the core specs: P-N1 to P-N6 (normaliser), P-M1 to P-M9 (merge and resolution), P-H1 to P-H6 (history), P-I1 to P-I3 (case file and FHIR). All pass at 100 runs (`npm run test:props`). Written and run with Claude Code as ordinary Vitest tests.
@@ -562,9 +568,12 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Known limit (human decision, 28 Nov 2026): a case opened with an escalated difference selected does not announce "Waiting for a pharmacist." to a clinician until the difference is selected again (submission-polish 2.3).
 - Chart columns and marker groups use sorted source ids (gp, hospital, patient, pharmacy), as review-ui 4.1 says ("id order"). The UX spec's examples list hospital first.
 
-## Numbers (fill in at the end)
-- Specs: 6. Requirements (acceptance criteria): see `node scripts/check-traceability.mjs --report`.
-- Tests: see the README test section for current counts.
+## Numbers (28 Nov 2026)
+- Specs: 10, of which 8 are built; fhir-import and offline-pwa are written but not built and have no tests.
+- Acceptance criteria: 389; 315 cited by at least one test (`node scripts/check-traceability.mjs --report`). Not cited: fhir-import (39), offline-pwa (31), submission-polish 3.1 to 3.4 (about this log).
+- Tests: 681 Vitest tests in 42 files (90 golden, 39 fast-check property tests at 100 runs each) and 134 Playwright tests.
+- Property break checks recorded in this log: P-N3, P-M2, P-M4, P-H3, P-I1, P-I4, P-RF1 to P-RF10 and P-U3. None is recorded for the other properties.
+- Bundle: one 529 kB script (161 kB gzipped).
 
 ## Lessons
 - (three things you would tell another builder)
