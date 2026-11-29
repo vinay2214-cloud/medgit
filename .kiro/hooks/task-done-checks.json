@@ -3,8 +3,8 @@
   "hooks": [
     {
       "name": "task-done-checks",
-      "description": "After a spec task finishes executing: typecheck, lint and run the unit and golden tests. If this trigger name differs in your Kiro version, pick 'Post Task Execution' in the Hooks panel.",
-      "trigger": "PostTaskExecution",
+      "description": "After a spec task finishes executing: typecheck, lint and run the unit and golden tests. Trigger name PostTaskExec, as in the Kiro IDE 1.0 hook trigger table (https://kiro.dev/docs/ide/whats-new-v1/hooks.md).",
+      "trigger": "PostTaskExec",
       "action": { "type": "command", "command": "node scripts/hooks/run-check.mjs typecheck lint test" },
       "timeout": 300,
       "enabled": true

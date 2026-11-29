@@ -19,9 +19,9 @@ Open the folder in the Kiro IDE (or run the Kiro CLI inside it). Then check each
 |---|---|---|
 | Steering | Steering panel | Seven files: product, tech, structure (always), clinical-safety, ui-ux, testing-pbt (file match), demo-data (manual). `AGENTS.md` at the root is included automatically. |
 | Specs | Specs panel | Six specs: project-bootstrap, formulary-normaliser, merge-engine, history-audit, interop-export, review-ui, each with requirements, design and tasks. If Kiro does not list them, open `tasks.md` in a spec and use its task controls. |
-| Hooks | Hooks panel | Six hooks: protect-contract, core-checks, ui-no-hex, traceability, task-done-checks, kiro-log (manual). If a trigger name is rejected (most likely `PostTaskExecution`), open the hook in the panel and pick the equivalent trigger. |
+| Hooks | Hooks panel | Six hooks: protect-contract, core-checks, ui-no-hex, traceability, task-done-checks (`PostTaskExec`), kiro-log (`Manual`). The Kiro docs say the IDE has no v1 manual trigger, so kiro-log cannot be run from the IDE Hooks panel (https://kiro.dev/docs/hooks/types.md). |
 | Agents | Agent picker | `medgit-builder`, `ui-critic`, `safety-reviewer`. |
-| MCP | MCP panel | `shadcn`, `playwright`, `context7` connected; `medgit-formulary` disabled (that is intended). |
+| MCP | MCP panel | `shadcn`, `playwright`, `context7`. `medgit-formulary` is listed but disabled: `mcp/formulary-server.ts` was never built, so there is no formulary server. |
 
 If an MCP server does not start, run its command in a terminal to see the error (for example `npx shadcn@latest mcp`). Playwright needs browsers: `npx playwright install chromium` after `npm install` exists.
 

@@ -559,8 +559,19 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 ### Human decisions after submission-polish (28 Nov 2026)
 - Blocked Sign off: activating it keeps the refusal with the copy-deck alert "Decide every difference before signing off." (the reviewer's medium risk; closed).
 - Sheet motion: the drawer and the bottom sheet appear and disappear instantly. The 200 ms `transition-duration` set in `b412063` is unused, because nothing on the sheet changes while it is mounted; no animation is claimed. `e2e/sheet-motion.spec.ts` now says it pins the duration value only; the commit message of `b412063` ("open and close ... in 200 ms") predates this decision.
-- MCP: remove the dangling `medgit-formulary` entry from `.kiro/settings/mcp.json` (`mcp/formulary-server.ts` does not exist), and describe no MCP server and no formulary power as a built feature anywhere. Done in the hooks and MCP entry below.
+- MCP: remove the dangling `medgit-formulary` entry from `.kiro/settings/mcp.json` (`mcp/formulary-server.ts` does not exist), and describe no MCP server and no formulary power as a built feature anywhere. See "Hook triggers and the MCP entry" below: the docs part is done, but the `mcp.json` edit was refused by a permission rule.
 - Known limit: when a case opens with an escalated difference already selected, a clinician does not hear "Waiting for a pharmacist." until they select it, because opening a case sets the selection without `SELECT_CONFLICT`. Accepted.
+
+### Hook triggers and the MCP entry (28 Nov 2026)
+- How checked: the agent cannot open the Hooks panel, so it asked Kiro's `introspect` agent, which answers from kiro.dev. Answer, with its sources:
+  - The IDE 1.0 `.json` triggers are `SessionStart`, `Stop`, `UserPromptSubmit`, `PreTaskExec`, `PostTaskExec`, `PreToolUse`, `PostToolUse`, `PostFileCreate`, `PostFileSave` and `PostFileDelete` (https://kiro.dev/docs/ide/whats-new-v1/hooks.md).
+  - `PostTaskExecution` is not a documented trigger name. The docs do not say what happens to an unknown one.
+  - `Manual` is recognised by CLI V3 and Kiro Web, but the IDE has no v1 manual trigger, and a new manual hook cannot be made in the IDE (https://kiro.dev/docs/hooks/types.md). The docs suggest a steering file with `inclusion: manual` for on-demand prompts.
+  - `description`, `timeout` and `enabled` are documented fields (https://kiro.dev/docs/hooks.md).
+- `task-done-checks.json`: trigger changed from `PostTaskExecution` to `PostTaskExec`; its description now names the source.
+- `kiro-log.json`: left as `Manual`. No IDE trigger runs it by hand, and any automatic trigger would change what it does. Left for the human: keep it, or turn it into a manual steering file.
+- Hooks seen to fire in this session: none. No hook output and no protect-contract block on any tool call.
+- MCP entry: removing `medgit-formulary` from `.kiro/settings/mcp.json` was refused. The edit tool returned "Blocked by a permission rule (deny fs_write matching ... .kiro/settings/ ...) ... Source: kiro-scope". That is a Kiro permission rule, not the protect-contract hook. The agent stopped that edit and did not try another way; the entry is still there, disabled. `docs/KIRO_SETUP.md`, `docs/ARCHITECTURE.md` and `docs/DEMO_AND_SUBMISSION.md` now say that the formulary server and power are not built.
 
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.

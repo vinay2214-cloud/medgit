@@ -25,7 +25,7 @@ A static single-page app. All logic runs in the browser. There is no server, no 
  |  state/reducer  <- actions <- components      selectors (derive merge + draft with useMemo)   |
  |  screens: Start, Reconcile, History      components: ReviewChart, DecisionStrip, ...          |
  +-------------------------------------------------------------------------------------------------+
- optional:  mcp/formulary-server (stdio)  imports core normaliser, exposes 3 tools to Kiro
+ optional, not built:  mcp/formulary-server (stdio)  would import the core normaliser and expose 3 tools
 ```
 
 ## 3. Stack
@@ -40,7 +40,7 @@ A static single-page app. All logic runs in the browser. There is no server, no 
 | Hashing | `@noble/hashes` (sha2) | Synchronous SHA-256, works in tests and browser |
 | Tests | Vitest, fast-check, Playwright | Golden, property and one end-to-end flow |
 | Fonts | `@fontsource/atkinson-hyperlegible-next`, `-mono` | Legibility for drug names, self-hosted |
-| MCP | `@modelcontextprotocol/sdk`, `zod`, `tsx` | Optional formulary server |
+| MCP | `@modelcontextprotocol/sdk`, `zod`, `tsx` | Optional formulary server; not built, and these packages are not installed |
 | Hosting | GitHub Pages (or Netlify) | Free, static, no keys |
 
 Install current stable versions. Do not pin from memory.
@@ -155,7 +155,7 @@ No network requests at runtime except static assets. No analytics, no cookies, n
 | 7 | FHIR R4 `MedicationStatement` subset, local code system | Interoperability story without terminology servers | Not a validated FHIR profile |
 | 8 | shadcn/ui primitives | Accessible focus handling for free | Needs token mapping |
 
-## 12. Extension points (only if time allows)
-- `mcp/formulary-server`: stdio server with `normalise_item`, `lookup_drug`, `validate_source_list`; registered in `.kiro/settings/mcp.json` (disabled until built).
-- `powers/medgit-formulary`: Kiro power stub that bundles the server and guidance.
+## 12. Extension points (only if time allows; none of these is built)
+- `mcp/formulary-server`: stdio server with `normalise_item`, `lookup_drug`, `validate_source_list`. Not built; `mcp/` does not exist.
+- `powers/medgit-formulary`: Kiro power stub (a `POWER.md` and a disabled `mcp.json`) for that server. Not a working power.
 - Crew bolt-on: separate repo `medgit-crew` created with `kirocrew app init`, one script cron that digests unresolved conflicts. Do this only after the Day 10 gate.

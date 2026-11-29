@@ -50,7 +50,7 @@ Record the Kiro cuts separately during the build (screen captures of the real mo
 - Steering: seven steering files in three inclusion modes; clinical safety as a rule the agent followed. (One example.)
 - Hooks: six hooks; one that blocks edits to the requirements. (One real block.)
 - Custom agents: builder, UI critic, safety reviewer. (What each found.)
-- MCP: shadcn, Playwright, Context7. (One moment each.)
+- MCP: only if used. `docs/KIRO_LOG.md` records no MCP use, and there is no formulary server or power.
 - Property-based testing: properties for normaliser, merge, history, import and UI state. (One bug a property found.)
 - Powers, Crew, CLI, Web: only if used.
 
@@ -67,7 +67,7 @@ Record the Kiro cuts separately during the build (screen captures of the real mo
 ## Judging criteria mapping
 Copy the judging criteria from the Rules page into this table on Day 12 and write one proof point each. Proof points available in this project:
 - A category-fit idea with a visible motif (Frankenstein: version control stitched onto clinical reconciliation; the seam).
-- Depth of Kiro use: specs, steering, hooks, agents, MCP, property-based tests, each with a real example in `docs/KIRO_LOG.md`.
+- Depth of Kiro use: specs, steering, hooks, agents and property-based tests, each with a real example in `docs/KIRO_LOG.md`.
 - Engineering quality: pure core, golden tests, properties, tamper-evident history, accessibility checks, CI, deployment.
 - Design quality: a distinctive, accessible interface verified with screenshots at three widths in two themes.
 - Real-world value: a clear problem, an honest scope, safety guarantees, and explicit limits.
