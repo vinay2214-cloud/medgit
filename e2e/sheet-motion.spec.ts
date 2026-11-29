@@ -1,6 +1,8 @@
 /**
- * The decision drawer (768 to 1279 px, right side) and the bottom sheet (below 768 px) open and close in 200 ms,
- * the drawer value in docs/DESIGN_SYSTEM.md "Motion". With reduced motion both are 0.
+ * The decision drawer (768 to 1279 px, right side) and the bottom sheet (below 768 px) carry a 200 ms transition
+ * duration, open and closed, the drawer value in docs/DESIGN_SYSTEM.md "Motion". With reduced motion both are 0.
+ * The sheet does not animate: it mounts already open and unmounts at once, so nothing uses the 200 ms; it appears
+ * and disappears instantly (human decision, 28 Nov 2026). This test pins the duration value only.
  * The closed state is checked by setting data-state="closed" on the open sheet for one read, then putting it back.
  * Validates: review-ui 13.2, 13.3, project-bootstrap 3.8
  */
@@ -21,7 +23,7 @@ async function durations(page: Page) {
 for (const [width, height, kind] of [[1024, 768, 'drawer'], [390, 844, 'bottom sheet']] as const) {
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     // Validates: review-ui 13.2, 13.3, project-bootstrap 3.8
-    test(`at ${width}px the ${kind} opens and closes in ${reducedMotion === 'reduce' ? '0' : '200'} ms (reduced motion: ${reducedMotion})`, async ({ page }) => {
+    test(`at ${width}px the ${kind} transition duration is ${reducedMotion === 'reduce' ? '0' : '200'} ms, open and closed (reduced motion: ${reducedMotion})`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion });
       await page.goto('./');

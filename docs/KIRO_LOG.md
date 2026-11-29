@@ -550,9 +550,16 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - `tasks.md` names `npm run test:e2e`, which does not exist in `package.json`; `npm run e2e -- --reporter=line` was run instead.
 - Full run, all passing: typecheck, lint, test (681 of 681), test:props (39 of 39), `--check` (self-test 17 cases; clean 5/0, hero 3/6, messy 1/7, route-form 3/5, unchanged), validate:data, check-traceability `--strict`, check-compliance, e2e (134 of 134). `tests/fixtures/casefile-legacy-hero.json` is unchanged since `d984e8f` (SHA-256 `034e2b6b…6612`, as recorded) and its case-file golden passes.
 
+### Human decisions after submission-polish (28 Nov 2026)
+- Blocked Sign off: activating it keeps the refusal with the copy-deck alert "Decide every difference before signing off." (the reviewer's medium risk; closed).
+- Sheet motion: the drawer and the bottom sheet appear and disappear instantly. The 200 ms `transition-duration` set in `b412063` is unused, because nothing on the sheet changes while it is mounted; no animation is claimed. `e2e/sheet-motion.spec.ts` now says it pins the duration value only; the commit message of `b412063` ("open and close ... in 200 ms") predates this decision.
+- MCP: remove the dangling `medgit-formulary` entry from `.kiro/settings/mcp.json` (`mcp/formulary-server.ts` does not exist), and describe no MCP server and no formulary power as a built feature anywhere. Done in the hooks and MCP entry below.
+- Known limit: when a case opens with an escalated difference already selected, a clinician does not hear "Waiting for a pharmacist." until they select it, because opening a case sets the selection without `SELECT_CONFLICT`. Accepted.
+
 ## Decisions taken without changing the contract (flagged for the human)
 - Known limit (human decision 2 after task 12): medicine display names come from the protected formulary (`data/formulary.json`) and can name a form ("Amoxicillin capsule", "Paracetamol tablet") that differs from what a source states or from the decided form. The name is the formulary item's label, not a reading of the form; the form compared and decided is the one shown in the form-route line.
 - review-ui 8.5 says that after a sign-off every medicine shows as "agreed". Under the unanimity merge the sources still disagree, so the app carries the head commit's decisions forward when the head signed off exactly these source versions: rows read "Decided", seams are closed, nothing is left to decide, and each source column keeps showing what that source really says. It does not rewrite the sources.
+- Known limit (human decision, 28 Nov 2026): a case opened with an escalated difference selected does not announce "Waiting for a pharmacist." to a clinician until the difference is selected again (submission-polish 2.3).
 - Chart columns and marker groups use sorted source ids (gp, hospital, patient, pharmacy), as review-ui 4.1 says ("id order"). The UX spec's examples list hospital first.
 
 ## Numbers (fill in at the end)
