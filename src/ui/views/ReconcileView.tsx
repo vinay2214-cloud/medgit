@@ -34,6 +34,7 @@ export function ReconcileView() {
   const lastSeenCommit = useRef(state.ui.lastCommitId);
 
   const rows = useMemo(() => selectChartRows(state, derived), [state, derived]);
+  const displayNames = useMemo(() => Object.fromEntries(rows.map((r) => [r.drugKey, r.displayName])), [rows]);
   const visible = filterRows(rows, state.ui.filter);
   const counters = selectCounters(derived);
   const merged = selectMergedLines(derived);
@@ -136,6 +137,7 @@ export function ReconcileView() {
         conflicts={merge.conflicts}
         states={draft.states}
         selectedId={state.ui.selectedConflictId}
+        names={displayNames}
         onSelect={(id) => {
           dispatch({ type: 'SELECT_CONFLICT', id });
           if (layout !== 'wide') setSheetOpen(true);

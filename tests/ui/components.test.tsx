@@ -139,7 +139,7 @@ describe('DecisionStrip', () => {
 
 describe('CommitPanel', () => {
   const base = { escalatedOnly: false, message: '', role: 'clinician' as const, error: null, lastCommit: null, sticky: false, onMessage: () => undefined, onCommit: () => undefined };
-  // Validates: review-ui 8.1, 8.2
+  // Validates: review-ui 8.1, 8.2, submission-polish 2.4
   it.each([
     [0, true, null],
     [1, false, 'Resolve 1 more difference to sign off.'],
@@ -147,7 +147,8 @@ describe('CommitPanel', () => {
   ])('with %i pending', (pendingCount, canCommit, text) => {
     render(<CommitPanel {...base} pendingCount={pendingCount} canCommit={canCommit} />);
     expect(screen.queryByTestId('commit-disabled-reason')?.textContent ?? null).toBe(text);
-    expect((screen.getByTestId('sign-off') as HTMLButtonElement).disabled).toBe(!canCommit);
+    // disabled while blocked through aria-disabled, so it stays focusable and reads the reason (submission-polish 2.4)
+    expect(screen.getByTestId('sign-off').getAttribute('aria-disabled')).toBe(canCommit ? null : 'true');
   });
 
   // Validates: review-ui 8.3

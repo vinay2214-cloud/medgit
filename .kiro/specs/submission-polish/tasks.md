@@ -8,13 +8,15 @@ Run after route-form-compare. If route-form-compare is not shipped, notice.limit
   - Note (route-form-compare task 12, 27 Nov 2026): the rendering is done there. `copy.notice.limits` (the route-form-compare text) shows as a quiet line (`data-testid="limits-note"`) directly after the synthetic notice in the Reconcile view header, at every width. Tests: `tests/ui/copy.test.ts` (text, copy.ts only, banned words) and `e2e/route-form.spec.ts` (beside the notice at 1440, 1024 and 390). This task stays open for its own review when submission-polish runs.
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-- [ ] 2. Keyboard and screen-reader pass
+- [x] 2. Keyboard and screen-reader pass
   - Add accessible names, live-region messages and the blocked sign-off description. Verify focus order and focus rings.
   - Add `tests/e2e/keyboard-flow.spec.ts` (keyboard-only, Start to sign-off).
+  - Note (28 Nov 2026): the spec is `e2e/keyboard-flow.spec.ts`, because Playwright's `testDir` is `./e2e`. Unit tests in `tests/ui/keyboard-sr.test.tsx`. No new copy; see design.md "As built".
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
 
-- [ ] 3. Safety review
+- [x] 3. Safety review
   - Run the `safety-reviewer` custom agent on the diff. Fix any FAIL. Re-run until every invariant is PASS or the remaining risk is written down.
+  - Note (28 Nov 2026): one run, PASS on all eight invariants; residual risks are in `docs/KIRO_LOG.md`.
   - _Requirements: 3.3_
 
 - [ ] 4. Kiro log

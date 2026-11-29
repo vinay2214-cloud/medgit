@@ -168,8 +168,14 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
   const errId = 'commit-message-error';
 
   const submit = () => {
+    // blocked (submission-polish 2.3, review-ui 2.4): the reducer refuses the sign-off and records the error,
+    // which this panel shows as an alert; the empty-message check waits until sign-off is possible
+    if (!p.canCommit) {
+      p.onCommit();
+      return;
+    }
     setSubmitted(true);
-    if (!p.canCommit || empty) return;
+    if (empty) return;
     setSubmitted(false);
     p.onCommit();
   };
@@ -182,8 +188,18 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
       {p.message.length} / {MESSAGE_MAX}
     </span>
   );
+  // while blocked: aria-disabled, not disabled, so it stays in the tab order and reads its reason (submission-polish 2.4)
+  const blockedIds = p.canCommit ? undefined : ['commit-disabled-reason', ...(commitError ? [errId] : [])].join(' ');
   const signOff = (
-    <Button data-testid="sign-off" disabled={!p.canCommit} onClick={submit} className={compact ? 'shrink-0' : undefined}>
+    <Button
+      type="button"
+      data-testid="sign-off"
+      aria-disabled={p.canCommit ? undefined : true}
+      aria-describedby={blockedIds}
+      onClick={submit}
+      // a paler fill, not opacity: opacity would also fade the focus ring (review-ui 14.1)
+      className={cn('aria-disabled:bg-violet/50 aria-disabled:hover:bg-violet/50 aria-disabled:cursor-not-allowed', compact && 'shrink-0')}
+    >
       {copy.commit.cta}
     </Button>
   );
@@ -207,7 +223,7 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
         </h2>
         {!p.canCommit && (
           <div className={cn(compact && 'flex items-center gap-3')}>
-            <p className={cn('text-ink', compact ? 'text-small flex-1 min-w-0' : 'text-body')} data-testid="commit-disabled-reason">
+            <p id="commit-disabled-reason" className={cn('text-ink', compact ? 'text-small flex-1 min-w-0' : 'text-body')} data-testid="commit-disabled-reason">
               {copy.commit.disabled(p.pendingCount)}
             </p>
             {compact && signOff}
@@ -277,7 +293,8 @@ export const CommitPanel = forwardRef<HTMLTextAreaElement, CommitPanelProps>(fun
 
 // ------------------------------------------------------------------ marker view
 
-export function MarkerView({ conflicts, states, selectedId, onSelect }: { conflicts: Conflict[]; states: Record<ConflictId, ConflictState>; selectedId: ConflictId | null; onSelect: (id: ConflictId) => void }) {
+/** `names`: display name by drugKey, so each block's accessible name starts with the medicine (submission-polish 2.2). */
+export function MarkerView({ conflicts, states, selectedId, onSelect, names }: { conflicts: Conflict[]; states: Record<ConflictId, ConflictState>; selectedId: ConflictId | null; onSelect: (id: ConflictId) => void; names: Readonly<Record<string, string>> }) {
   if (conflicts.length === 0) return <p className="p-6 bg-surface border border-line rounded-[var(--radius-row)] text-ink-muted">{copy.empty.noConflicts}</p>;
   const onKey = (e: KeyboardEvent, id: ConflictId) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -300,6 +317,7 @@ export function MarkerView({ conflicts, states, selectedId, onSelect }: { confli
               onKeyDown={(e) => onKey(e, c.id)}
               className={cn('block bg-surface border border-line rounded-[var(--radius-row)] p-3 cursor-pointer hover:bg-surface-2', c.id === selectedId && 'shadow-[inset_3px_0_0_var(--violet)]')}
             >
+              <span className="sr-only">{`${names[c.drugKey] ?? c.drugKey}. `}</span>
               <span className="flex flex-wrap gap-2 mb-2">
                 <StatePill state={st === 'superseded' ? 'superseded' : st} />
                 <KindPill kind={c.kind} state={st} />

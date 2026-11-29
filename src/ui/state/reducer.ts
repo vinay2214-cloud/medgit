@@ -145,8 +145,15 @@ export function makeReducer(formulary: Formulary) {
       case 'SET_VIEW':
         if (action.view !== 'start' && state.sources.length === 0) return { ...state, view: 'start' };
         return { ...state, view: action.view, ui: action.view === 'history' && !state.ui.historySelection ? { ...state.ui, historySelection: head(state.history)?.id ?? null } : state.ui };
-      case 'SELECT_CONFLICT':
-        return { ...state, ui: { ...state.ui, selectedConflictId: action.id }, lastError: state.lastError?.where === 'strip' ? null : state.lastError };
+      case 'SELECT_CONFLICT': {
+        const selected: AppState = { ...state, ui: { ...state.ui, selectedConflictId: action.id }, lastError: state.lastError?.where === 'strip' ? null : state.lastError };
+        // submission-polish 2.3: the strip's controls are disabled for a clinician on an escalated difference,
+        // so the blocked outcome is said in the polite live region, in the strip's own words
+        if (action.id !== null && state.role !== 'pharmacist' && derive(state).draft?.states[action.id] === 'escalated') {
+          return { ...selected, announcement: announce(state, copy.strip.waiting) };
+        }
+        return selected;
+      }
       case 'SET_FILTER':
         return { ...state, ui: { ...state.ui, filter: action.filter } };
       case 'SET_BOARD_VIEW':
