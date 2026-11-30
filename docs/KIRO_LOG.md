@@ -10,6 +10,7 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
   - **Claude Code** (Anthropic's CLI agent, not a Kiro product), from 21 Nov 2026: most of the build after that: bootstrap tasks 10 to 12, all of the formulary-normaliser, merge-engine, history-audit, interop-export and review-ui specs, and the release. Claude Code followed the same Kiro specs, steering files and task lists; it did not run inside Kiro, so Kiro hooks and Kiro custom agents did not fire during that work.
   - **The Kiro agent in Kiro IDE**, from 25 Nov 2026: the copy-deck step, route-form-compare tasks 0 to 13 and the review fixes after them, and submission-polish tasks 2 to 5 (for that last session the client was not checked; see its entry). The protect-contract hook was on and blocked agent commands or edits nine times, each recorded below. The agent changed protected files only in logged gate sessions in which the human had turned on the protected-file override; other protected changes were made by the human.
   - Four specs were added after the starter pack: route-form-compare, submission-polish, fhir-import and offline-pwa. This log does not record who drafted them. fhir-import and offline-pwa are written but not built (cut for time).
+  - Owner's statement (added 30 Nov 2026, not observed by the agent): the specs route-form-compare, fhir-import and offline-pwa were drafted by Claude Code through its extension inside Kiro IDE; submission-polish was drafted by Claude in a claude.ai chat and added to the repo by the owner.
 - Work done with Claude Code is not Kiro work and is not described as such anywhere in this repository.
 
 ## Specs
@@ -592,4 +593,7 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 - Bundle: one 529 kB script (161 kB gzipped).
 
 ## Lessons
-- (three things you would tell another builder)
+In the owner's words:
+- Write the contract first and protect it with a hook. The agent stopped nine times instead of quietly rewriting requirements.
+- Break the code on purpose to check the tests. One oracle mutation survived until a fixture was added.
+- Use a read-only reviewer agent. It caught two real safety bugs that the tests had passed.
