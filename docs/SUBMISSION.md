@@ -46,48 +46,44 @@ Draft for the owner to review, edit and submit. Nothing here has been submitted.
 
 **Category:** Frankenstein (version control stitched onto clinical medication reconciliation).
 
-### Inspiration
-When a patient moves between care settings, several parties hold different lists of their medicines. Reconciling the lists is a manual comparison, and the result rarely records who decided what and why. Software engineers solved the same shape of problem with version control: divergent copies, a merge, explicit conflicts, a reviewed commit and a history.
+### Project description
+<!-- Devpost project description. Keep under 450 words; every number comes from README "Verification" or docs/KIRO_LOG.md. -->
+MedGit is git merge for medication lists: it compares the hospital, GP, pharmacy and patient versions of one person's medicines and shows every disagreement as a conflict. A person decides each conflict with a reason, and the signed-off list becomes a hash-chained commit with a history.
 
-### What it does
-- Normalises four source lists against a 43-item synthetic formulary: brand names to one drug, unit conversion (0.05 mg = 50 mcg), frequency shorthand (BD = 1-0-1 = twice daily). Anything it cannot read stays empty and is listed, never guessed.
-- Merges them with a unanimity rule: a medicine is settled only if every source lists it with the same strength, frequency, status, dosage form and route. Everything else is a conflict: not on every list, dose, frequency, status, form or route.
-- Shows the conflicts as a medication chart (medicines by source) with a stitched seam under each disagreement, or as git-style text markers.
-- A person decides each conflict: use a source's value, enter a value by hand, include or leave off a medicine. Every decision needs a reason. Clinicians can escalate; only a pharmacist can decide an escalated conflict, enforced in the core logic.
-- Sign-off creates a commit whose id is the SHA-256 of its canonical content, chained to the parent. History shows the log, a chain check, changes, decisions and a last-changed view per line.
-- Exports a JSON case file (save and reload) and a FHIR R4 MedicationStatement bundle (small subset, local code system).
+#### Inspiration
+Patients moving between care settings often have several medicine lists, compared by hand. WHO describes half of all preventable harm in medical care as medication related ([source](https://www.who.int/news/item/16-09-2022-who-calls-for-urgent-action-by-countries-for-achieving-medication-without-harm)). Version control already manages divergent copies, so we stitched it onto medication reconciliation.
 
-### Safety boundaries (what it deliberately does not do)
-No automatic resolution, no tie-breaking by recency, source or majority, no invented values, no dosing advice, no interaction checks, no runtime AI, no network calls, synthetic data only, not for clinical use. The hash chain makes edits detectable; it is not a digital signature.
+#### What it does
+- Normalises each list against a 43-item synthetic formulary; unreadable text stays empty, never guessed.
+- Merges by unanimity: anything the sources do not all agree on is a conflict.
+- A person decides each conflict with a reason; only a pharmacist can decide an escalated one, enforced in the core.
+- Sign-off is a SHA-256 commit chained to its parent.
+- Exports a JSON case file and a FHIR R4 bundle. No backend, no runtime AI. Synthetic data only; not for clinical use.
 
-### How we built it
-- Ten specs in `.kiro/specs/` (EARS requirements, designs with correctness properties, task lists) and seven steering files; these were the contract throughout. Six specs and the steering files were written before the build. Of the four added later, route-form-compare and submission-polish are built; fhir-import and offline-pwa are written but not built and have no tests.
-- A pure TypeScript core (normaliser, merge, resolution, history, export) with no framework, clock or randomness; a React interface that only dispatches actions the core validates.
-- Testing (28 Nov 2026): 681 Vitest tests in 42 files, including 90 golden tests against hand-written expectations (cross-checked by an independent Python oracle) and 39 fast-check property tests at 100 runs each, and 134 Playwright tests including axe accessibility scans in both themes and responsive checks from 360 to 1920 px. `docs/KIRO_LOG.md` records a deliberate break that made a property fail for P-N3, P-M2, P-M4, P-H3, P-I1, P-I4, P-RF1 to P-RF10 and P-U3, and no such check for the other properties. Of 389 acceptance criteria, 315 are cited by at least one test; fhir-import (39) and offline-pwa (31) are not built and have no tests, and submission-polish 3.1 to 3.4 are about the build log. CI runs the Vitest and Playwright suites on each push; GitHub Pages deploys the static build.
-- Stack: TypeScript, React, Vite, Tailwind CSS v4, Radix (shadcn/ui), @noble/hashes, Vitest, fast-check, Playwright, axe-core.
+#### How we built it with Kiro
+- **Specs:** ten; eight built, fhir-import and offline-pwa written but not built.
+- **Steering:** seven files.
+- **Hooks:** six; protect-contract blocked agent commands or edits nine times. No other hook is recorded as firing.
+- **Custom agents:** medgit-builder, safety-reviewer, ui-critic. safety-reviewer recorded two FAILs that the tests had passed, both fixed; ui-critic reviewed screenshots three times; no medgit-builder run is recorded.
+- Kiro built project-bootstrap tasks 1 to 9. Claude Code (Anthropic's CLI agent, not a Kiro product) built most of the app from the same specs, outside Kiro, so hooks and agents did not fire. The Kiro agent in Kiro IDE built route-form-compare and submission-polish tasks 2 to 5 (`docs/KIRO_LOG.md`).
 
-### How Kiro and Claude Code were used (honest split; see `docs/KIRO_LOG.md`)
-- **Kiro (IDE), 19 to 21 Nov:** the project was set up in Kiro with the specs, steering files, hooks and custom agents in `.kiro/`. Kiro built project-bootstrap tasks 1 to 9: toolchain, design tokens, theme handling, the app shell and UI primitives, the compliance and data-validation scripts.
-- **Claude Code (Anthropic's CLI agent), from 21 Nov:** built most of the app from the same Kiro specs and steering: bootstrap tasks 10 to 12, the formulary-normaliser, merge-engine, history-audit, interop-export and review-ui specs, the tests and the first deployment. Kiro hooks and Kiro custom agents did not run during that phase.
-- **Kiro agent in Kiro IDE, from 25 Nov:** route-form-compare tasks 0 to 13 and the review fixes after them, then submission-polish tasks 2 to 5 (for that last session the log notes that the client was not checked). The protect-contract hook blocked agent commands or edits nine times, each recorded in the log. Protected files (requirements, merge semantics, UX spec, golden data) were changed only by the human, or by the agent in logged sessions where the human had turned on the protected-file override. The `safety-reviewer` custom agent reviewed most `src/core` changes and the submission-polish diff; the `ui-critic` custom agent reviewed the screenshots three times. No MCP server use is recorded.
-- *Owner: add here any further Kiro features you personally used (for example spec task runs, hook blocks, agent reviews) only if they really happened.*
+#### Challenges
+Deciding that absence is a disagreement, and closing a gap where a hand-edited case file let a clinician decide an escalated conflict.
 
-### Challenges
-- Merge semantics for medicines: deciding that absence is a disagreement, and that the previous sign-off labels changes but never decides anything.
-- After a sign-off the sources still disagree, so the app carries the recorded decisions forward ("Decided") instead of pretending the sources now agree.
-- Making state readable without colour alone: every state has an icon and a word as well as a colour.
+#### Accomplishments
+- 681 Vitest tests (90 golden, 39 properties) and 134 Playwright tests pass; 315 of 389 acceptance criteria are cited by a test.
+- A separate Python oracle agrees with the hand-written golden results.
+- Deliberate breaks made 17 properties fail, as logged.
 
-### Accomplishments
-- Each guarantee (no auto-resolution, no silent drop, no invented value, pharmacist gate, tamper evidence) has a property test. For no auto-resolution (P-M4), no invented value (P-M2), tamper evidence (P-H3) and the pharmacist gate on case-file import (P-I4), the log records the property failing on a deliberately broken implementation. For no silent drop (P-M1) and the in-app pharmacist gate (P-M7) it records no such check.
-- The full demo flow is an automated test; on 21 Nov it was also run against the live site.
+#### What we learned
+- Write the contract first and protect it with a hook.
+- Break the code on purpose; one oracle mutation survived and exposed a coverage gap.
 
-### What we learned
-- Having the expected answers written by hand before any code (and checked with a separate oracle) meant the core matched them on the first run.
-- Screenshots catch what tests miss: the type scale was silently missing until we looked.
-- Accessibility checks on the real screens, not the empty shell, are what find problems.
+#### What's next
+FHIR import and an offline PWA are specified, not built. Not built: a real terminology service, authenticated roles, EHR integration, a clinician usability study.
 
-### What's next
-Free-text list parsing, real terminology (for example RxNorm or dm+d), more source types, and clinical review of the workflow. None of these is claimed today.
+#### Built With
+TypeScript, React, Vite, Tailwind CSS, Radix UI, @noble/hashes, Vitest, fast-check, Playwright, axe-core, Python, Kiro, Claude Code, GitHub Pages.
 
 ### Judging criteria: where the evidence is
 | Criterion | Evidence |
