@@ -595,5 +595,5 @@ Running notes for the hackathon write-up. Short, factual entries. Only record wh
 ## Lessons
 In the owner's words:
 - Write the contract first and protect it with a hook. The agent stopped nine times instead of quietly rewriting requirements.
-- Break the code on purpose to check the tests. One oracle mutation survived until a fixture was added.
+- Break the code on purpose to check the tests. One oracle mutation survived until an oracle self-test was added.
 - Use a read-only reviewer agent. It caught two real safety bugs that the tests had passed.

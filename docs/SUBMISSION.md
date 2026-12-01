@@ -88,11 +88,11 @@ TypeScript, React, Vite, Tailwind CSS, Radix UI, @noble/hashes, Vitest, fast-che
 ### Judging criteria: where the evidence is
 | Criterion | Evidence |
 |---|---|
-| Potential impact | A common, manual, poorly recorded task; the app shows every disagreement and records every decision. Limits stated plainly. |
-| Technological implementation | Pure deterministic core, hash-chained history, 681 unit, golden, component and property tests and 134 end-to-end tests in CI, live-site e2e run on 21 Nov. |
-| Design | Medication chart with one visual motif (the seam), WCAG AA tokens in light and dark, keyboard operation, responsive 360 to 1920 px, axe clean. |
+| Potential impact | A manual comparison whose result is rarely recorded (PRD section 2); the app shows every disagreement and records every decision. Limits stated plainly. |
+| Technological implementation | Pure deterministic core, hash-chained history, 681 unit, golden, component and property tests and 134 end-to-end tests, all passing locally on 30 Nov; CI is configured to run both suites on push to main; e2e suites run against the live site on 21 Nov. |
+| Design | Medication chart with one visual motif (the seam), colour contrast checked by axe's WCAG AA rule in light and dark, keyboard operation tested end to end, checked at 390, 1024 and 1440 px, no serious or critical axe violations (axe A and AA tags). |
 | Innovation and idea | Version control's merge, conflict, commit and blame applied to medication reconciliation, with the safety rule that a person resolves every conflict. |
-| Presentation | Three-minute scripted demo of the real flow; README and docs with honest scope. |
+| Presentation | A demo script of the real flow, target 2:50 (video not recorded yet); README and docs state the scope and limits. |
 
 ### Screenshots to attach
 Take these from the live site at 1440x900 (or run `npx playwright test e2e/hero.spec.ts e2e/screens.spec.ts`; images are written to `e2e/__screens__/`):
